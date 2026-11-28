@@ -1048,13 +1048,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between'
   },
   addButtons: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
-  addButton: { marginTop: 8 },
+  addButton: { marginTop: 8, alignSelf: 'flex-start' },
   loaderRow: { paddingVertical: 12, alignItems: 'center' },
   errorBox: {
     paddingVertical: 8,
     alignItems: 'center'
   },
   errorText: { textAlign: 'center' },
-  footer: { marginTop: 16 },
+  footer: { marginTop: 16, alignItems: 'flex-end' },
   snackbar: { marginBottom: 16 }
 })
