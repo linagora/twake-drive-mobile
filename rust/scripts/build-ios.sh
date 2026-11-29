@@ -7,7 +7,8 @@
 set -euo pipefail
 
 RUST="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="$RUST/../modules/twake-drive-core/ios/generated"
+# Resolved, not "$RUST/..": the swift-format of Xcode 27 never ends on a path holding "..".
+OUT="$(cd "$RUST/.." && pwd)/modules/twake-drive-core/ios/generated"
 LIB=libtwake_drive_core.a
 FFI=twake_drive_coreFFI
 TARGETS=(aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios)
