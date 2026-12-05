@@ -9,8 +9,7 @@ import { TwakeLogo } from '@/ui/icons/TwakeLogo'
 import { useAuth } from '@/auth/useAuth'
 import { NetworkError, UserCancelledError } from '@/auth/types'
 import { enterDrive } from '@/auth/enterDrive'
-
-const isValidEmail = (s: string): boolean => /\S+@\S+\.\S+/.test(s)
+import { isValidEmail } from '@/files/recipientChips'
 
 export default function LoginScreen() {
   const { t } = useTranslation()
