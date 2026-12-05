@@ -8,6 +8,21 @@ describe('isValidEmail', () => {
     expect(isValidEmail('bob@example')).toBe(false)
     expect(isValidEmail('bob @example.com')).toBe(false)
   })
+
+  it('accepts subdomains and rejects empty labels', () => {
+    expect(isValidEmail('bob.martin@mail.example.co.uk')).toBe(true)
+    expect(isValidEmail('bob@.example.com')).toBe(false)
+    expect(isValidEmail('bob@example..com')).toBe(false)
+    expect(isValidEmail('bob@example.com.')).toBe(false)
+  })
+
+  it('answers in linear time on a long pasted token', () => {
+    const start = Date.now()
+    expect(isValidEmail(`a@${'.'.repeat(50_000)}@`)).toBe(false)
+    expect(isValidEmail(`a@${'a.'.repeat(25_000)},`)).toBe(false)
+    expect(isValidEmail('a@'.repeat(25_000))).toBe(false)
+    expect(Date.now() - start).toBeLessThan(200)
+  })
 })
 
 describe('extractEmails', () => {
