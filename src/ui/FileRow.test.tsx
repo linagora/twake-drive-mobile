@@ -35,6 +35,14 @@ jest.mock('@/pouchdb/triggerReplication', () => ({
   triggerPouchReplication: jest.fn()
 }))
 
+const mockThumbnail = jest.fn()
+jest.mock('./FileThumbnail', () => ({
+  FileThumbnail: (props: unknown) => {
+    mockThumbnail(props)
+    return null
+  }
+}))
+
 import { useOfflineState } from '@/offline/useOfflineState'
 import { isFavorite, toggleFavorite } from '@/files/favorites'
 import { download } from '@/files/download'
@@ -65,6 +73,18 @@ describe('FileRow', () => {
   it('renders the file name', () => {
     render(wrap(<FileRow file={file} onPress={() => {}} />))
     expect(screen.getByText('rapport.pdf')).toBeOnTheScreen()
+  })
+
+  it('hands the drive of a shared drive file to its thumbnails', () => {
+    mockThumbnail.mockClear()
+    render(wrap(<FileRow file={file} onPress={jest.fn()} onInfo={jest.fn()} driveId="drive-1" />))
+    expect(mockThumbnail).toHaveBeenCalledWith(expect.objectContaining({ driveId: 'drive-1' }))
+
+    mockThumbnail.mockClear()
+    fireEvent.press(screen.getByTestId(FILE_MENU))
+    expect(mockThumbnail).toHaveBeenCalledWith(
+      expect.objectContaining({ size: 32, driveId: 'drive-1' })
+    )
   })
 
   it('calls onPress with the file when tapped', () => {

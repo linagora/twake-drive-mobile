@@ -35,6 +35,7 @@ jest.mock('@/offline/useOfflineState', () => ({
 }))
 
 import { FileGridItem } from './FileGridItem'
+import * as thumbnailModule from './FileThumbnail'
 import { gridTileBox } from './gridColumns'
 import { useFileSharingStatus } from '@/sharing/SharingProvider'
 import { useOfflineState, useOfflineFolderState } from '@/offline/useOfflineState'
@@ -188,6 +189,23 @@ describe('FileGridItem actions', () => {
     await waitFor(() =>
       expect(onShare).toHaveBeenCalledWith(expect.objectContaining({ _id: 'file-1' }))
     )
+  })
+
+  it('hands the drive of a shared drive file to its thumbnails', () => {
+    const thumbnail = jest.spyOn(thumbnailModule, 'FileThumbnail')
+    render(
+      wrap(<FileGridItem file={file} onPress={jest.fn()} onInfo={jest.fn()} driveId="drive-1" />)
+    )
+    expect(thumbnail.mock.calls.map(([props]) => props)).toContainEqual(
+      expect.objectContaining({ size: 64, driveId: 'drive-1' })
+    )
+
+    thumbnail.mockClear()
+    fireEvent.press(screen.getByTestId('file-grid-actions'))
+    expect(thumbnail.mock.calls.map(([props]) => props)).toContainEqual(
+      expect.objectContaining({ size: 32, driveId: 'drive-1' })
+    )
+    thumbnail.mockRestore()
   })
 
   it('renders the folder action menu for a directory', () => {

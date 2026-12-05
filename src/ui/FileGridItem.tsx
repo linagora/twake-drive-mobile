@@ -39,6 +39,8 @@ interface Props {
   /** Off for a tile that stands for a sharing rather than for a document of ours. */
   canFavorite?: boolean
   onFavoriteChange?: () => void
+  /** Set for a file of a drive shared with the user: its thumbnail comes from the drive's routes. */
+  driveId?: string
 }
 
 const THUMBNAIL_SIZE = 64
@@ -64,7 +66,8 @@ export function FileGridItem({
   onLeave,
   isNewSharing,
   canFavorite,
-  onFavoriteChange
+  onFavoriteChange,
+  driveId
 }: Props) {
   const { t } = useTranslation()
   const { colors, roundness } = useTheme()
@@ -129,7 +132,7 @@ export function FileGridItem({
         accessibilityState={selected === undefined ? undefined : { selected }}
       >
         <View testID="file-grid-icon" style={styles.iconWrapper}>
-          <FileThumbnail file={file} size={THUMBNAIL_SIZE} />
+          <FileThumbnail file={file} size={THUMBNAIL_SIZE} driveId={driveId} />
           <SharedBadge status={sharingStatus} testID={`shared-badge:${file.name}`} />
           <PinnedBadge entry={badgeEntry} testID="pinned-badge" />
           {isNewSharing ? <NewSharingBadge placement="tile" /> : null}
@@ -167,6 +170,7 @@ export function FileGridItem({
               onInfo={onInfoAction}
               onLeave={fileActions.onLeave}
               onFavoriteChange={onFavoriteChange}
+              driveId={driveId}
               testID="file-grid-actions"
             />
           )}

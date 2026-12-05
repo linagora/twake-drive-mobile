@@ -166,7 +166,7 @@ export const FileRow = ({
               </View>
             ) : (
               <View style={styles.thumbWrap}>
-                <FileThumbnail file={file} size={40} />
+                <FileThumbnail file={file} size={40} driveId={driveId} />
                 <SharedBadge status={sharingStatus} testID={`shared-badge:${file.name}`} />
                 <PinnedBadge entry={offlineEntry} testID="pinned-badge" />
               </View>

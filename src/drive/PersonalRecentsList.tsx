@@ -73,12 +73,19 @@ export const PersonalRecentsList = ({
         ? actions.folderProps(item)
         : actions.fileProps(item)
     const handlePress = (): void => openRow(item)
-    if (isGrid) return <FileGridItem file={item} {...handlers} onPress={handlePress} />
+    if (isGrid) {
+      return <FileGridItem file={item} driveId={item.driveId} {...handlers} onPress={handlePress} />
+    }
     if (item.type === 'directory') {
       return <FolderRow folder={item} {...handlers} onPress={handlePress} />
     }
     return (
-      <FileRow file={{ ...item, size: item.size ?? null }} {...handlers} onPress={handlePress} />
+      <FileRow
+        file={{ ...item, size: item.size ?? null }}
+        driveId={item.driveId}
+        {...handlers}
+        onPress={handlePress}
+      />
     )
   }
 
