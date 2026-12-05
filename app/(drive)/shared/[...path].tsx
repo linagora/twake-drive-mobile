@@ -407,6 +407,7 @@ export default function SharedScreen() {
             size: document?.size ?? null
           }}
           onPress={() => void onDriveFilePress(drive)}
+          driveId={drive.owner ? undefined : drive.driveId}
         />
       )
     }

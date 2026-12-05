@@ -538,7 +538,7 @@ export default function ShareRoute() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
-          <FileThumbnail file={file} size={64} />
+          <FileThumbnail file={file} size={64} driveId={driveId} />
           <Text variant="titleMedium" style={styles.name} numberOfLines={2}>
             {file.name}
           </Text>
