@@ -87,7 +87,7 @@ export const FileActionsMenu = ({
         onClose={drawer.close}
         onDismissed={drawer.onDismissed}
         title={file.name}
-        headerIcon={<FileThumbnail file={file} size={32} />}
+        headerIcon={<FileThumbnail file={file} size={32} driveId={driveId} />}
       >
         {onTogglePin && isKeepOfflineEnabled() ? (
           <BottomDrawerItem

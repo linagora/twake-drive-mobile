@@ -76,6 +76,13 @@ jest.mock('@/sharing/SharingProvider', () => ({
   useRefreshSharings: () => jest.fn()
 }))
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }))
+const mockThumbnail = jest.fn()
+jest.mock('@/ui/FileThumbnail', () => ({
+  FileThumbnail: (props: unknown) => {
+    mockThumbnail(props)
+    return null
+  }
+}))
 
 import ShareRoute from './[fileId]'
 
@@ -172,6 +179,7 @@ describe('ShareRoute', () => {
     await waitFor(() =>
       expect(mockFetchEffectiveRecipients).toHaveBeenCalledWith(mockClient, 'f1', 'drive-1')
     )
+    expect(mockThumbnail).toHaveBeenCalledWith(expect.objectContaining({ driveId: 'drive-1' }))
   })
 
   it('exposes the handles the e2e share flow drives', async () => {
