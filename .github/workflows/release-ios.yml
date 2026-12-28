@@ -38,7 +38,7 @@ jobs:
     environment: testflight
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
       # App Store Connect rejects builds made with an older SDK — select Xcode 26
       # (iOS 26 SDK), as visio-mobile does. macos-15 ships it alongside the default.
@@ -49,7 +49,7 @@ jobs:
           echo "Selecting $XCODE"; sudo xcode-select -s "$XCODE"; xcodebuild -version
 
       - name: Set up Node.js
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
           node-version: '22'
           cache: 'npm'
@@ -84,7 +84,7 @@ jobs:
         run: pod install
 
       - name: Set up Ruby (fastlane)
-        uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
         with:
           ruby-version: '3.2'
           bundler-cache: true
@@ -142,7 +142,7 @@ jobs:
         run: bundle exec fastlane ios release
 
       - name: Upload IPA artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: twake-drive-ios-ipa-${{ github.run_number }}
