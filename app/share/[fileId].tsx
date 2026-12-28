@@ -536,6 +536,7 @@ export default function ShareRoute() {
         style={{ marginHorizontal: sideInset }}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
         <View style={styles.header}>
           <FileThumbnail file={file} size={64} driveId={driveId} />
