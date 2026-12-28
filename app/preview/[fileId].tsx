@@ -51,9 +51,7 @@ export default function PreviewScreen() {
   })
   const lookupData = fileLookup.data
   const file = (Array.isArray(lookupData) ? lookupData[0] : lookupData) as
-    | FileQueryResult
-    | null
-    | undefined
+    FileQueryResult | null | undefined
 
   // Re-renders when the offline state of this file changes (so a download
   // completing while the screen is open swaps the source to the local blob).

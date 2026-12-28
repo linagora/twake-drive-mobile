@@ -11,8 +11,7 @@ interface TwakeAuthBridgeNative {
 }
 
 const native: TwakeAuthBridgeNative | undefined = NativeModules.TwakeAuthBridge as
-  | TwakeAuthBridgeNative
-  | undefined
+  TwakeAuthBridgeNative | undefined
 
 /**
  * Hands a stored session to the system file browser: on Android, the durable

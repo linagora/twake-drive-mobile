@@ -6,8 +6,7 @@ interface FileProviderDomainNative {
 }
 
 const native: FileProviderDomainNative | undefined = NativeModules.TwakeFileProviderDomain as
-  | FileProviderDomainNative
-  | undefined
+  FileProviderDomainNative | undefined
 
 /** Registers the iOS File Provider domain, so Twake Drive shows up in Files. */
 export const ensureFileProviderDomain = async (): Promise<void> => {
