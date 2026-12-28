@@ -6,6 +6,11 @@ jest.mock('cozy-pouch-link', () => {
 jest.mock('@/pouchdb/platformReactNative', () => ({
   platformReactNative: { pouchAdapter: 'POUCH_ADAPTER_SENTINEL' }
 }))
+// Its interval never stops, and would keep jest from exiting.
+jest.mock('./perfLogging', () => ({
+  ...jest.requireActual('./perfLogging'),
+  startJsStallMonitor: jest.fn()
+}))
 
 import PouchLink from 'cozy-pouch-link'
 import { getLinks, offlineDoctypes } from './getLinks'
