@@ -131,6 +131,15 @@ reset_maestro_driver() {
   echo "::warning::maestro's driver is still running after 30s"
 }
 
+sign_back_in() {
+  [ "$PLATFORM" = android ] || return 0
+  local rc=0
+  run "$1.sign-back-in" "$ROOT/e2e/maestro/subflows/signBackIn.yaml" || rc=$?
+  rm -f "$REPORTS/$1.sign-back-in.xml"
+  is_timeout "$rc" && reset_maestro_driver
+  [ "$rc" -eq 0 ] || echo "::warning::the app could not be signed back in after $1"
+}
+
 PASSED=()
 FAILED=()
 RETRIED=()
@@ -141,7 +150,10 @@ settle() {
   local name="$1" rc=0
   run "$@" || rc=$?
   if ! is_timeout "$rc"; then
-    if [ "$rc" -eq 0 ]; then PASSED+=("$name"); else FAILED+=("$name"); fi
+    if [ "$rc" -eq 0 ]; then PASSED+=("$name"); else
+      FAILED+=("$name")
+      sign_back_in "$name"
+    fi
     return
   fi
   record_timeout "$name.attempt1" "$name" "$name (attempt 1, timed out)" skipped
@@ -157,8 +169,10 @@ settle() {
     echo "[Timed out twice] $name"
     reset_maestro_driver
     HUNG+=("$name")
+    sign_back_in "$name"
   else
     FAILED+=("$name")
+    sign_back_in "$name"
   fi
 }
 
