@@ -72,6 +72,16 @@ describe('buildByIdMap', () => {
     expect(Array.from(buildByIdMap([s], []).keys())).toEqual(['shortcut-a'])
   })
 
+  // The stack drops the recipient's shortcut when the owner revokes them.
+  it('lists nothing of a revoked sharing', () => {
+    const s = sharing({
+      active: false,
+      rules: [{ doctype: 'io.cozy.files', values: ['file-a'] }],
+      members: [{ status: 'owner' }, { status: 'revoked' }]
+    })
+    expect(buildByIdMap([s], []).size).toBe(0)
+  })
+
   it('reads the shortcut from the flattened (non-attributes) shape', () => {
     const s: SharingDoc = { _id: 's-flat', shortcut_id: 'shortcut-flat', owner: false }
     expect(buildByIdMap([s], []).has('shortcut-flat')).toBe(true)
