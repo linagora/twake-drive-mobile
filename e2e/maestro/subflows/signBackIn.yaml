@@ -1,0 +1,24 @@
+appId: com.linagora.twakedrive
+---
+# Run by e2e/scripts/run-flows.sh after a failed flow, and not reported: a flow
+# that stops between its sign-out and its sign-in leaves the app signed out,
+# and every flow after it would fail on the drive it expects.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: disabled
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: 'tab-files|welcome-login'
+    timeout: 120000
+- runFlow:
+    when:
+      visible:
+        id: 'welcome-login'
+    file: restoreSession.yaml
+    env:
+      SESSION: ${E2E_SESSION_1}
+- runFlow: assertLoggedIn.yaml

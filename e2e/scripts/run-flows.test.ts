@@ -13,11 +13,15 @@ const SCRIPT = path.join(__dirname, 'run-flows.sh')
 const FAKE_MAESTRO = `#!/usr/bin/env bash
 flow="\${@: -1}"
 name="$(basename "$flow" .yaml)"
+echo "$name" >>"$FAKE_STATE/maestro.log"
+prev=
+for arg in "$@"; do [ "$prev" = --output ] && echo '<testsuites/>' >"$arg"; prev="$arg"; done
 case "$name" in
   hang-once)
     if [ ! -e "$FAKE_STATE/$name" ]; then touch "$FAKE_STATE/$name"; exec sleep 60; fi ;;
   hang-twice*) exec sleep 60 ;;
   fail) exit 1 ;;
+  signBackIn) [ -z "\${FAIL_SIGN_BACK_IN:-}" ] || exit 1 ;;
 esac
 exit 0
 `
@@ -43,19 +47,22 @@ beforeEach(() => {
   fs.writeFileSync(path.join(bin, 'maestro'), FAKE_MAESTRO, { mode: 0o755 })
   fs.writeFileSync(path.join(bin, 'adb'), FAKE_ADB, { mode: 0o755 })
   fs.writeFileSync(path.join(bin, 'docker'), FAKE_OK, { mode: 0o755 })
+  // A stack on localhost must not get the clients the runner registers.
+  fs.writeFileSync(path.join(bin, 'curl'), '#!/usr/bin/env bash\nexit 1\n', { mode: 0o755 })
 })
 
 afterEach(() => {
   fs.rmSync(tmp, { recursive: true, force: true })
 })
 
-function runFlow(name: string) {
+function runFlow(name: string, env: Record<string, string> = {}) {
   const flow = path.join(tmp, 'flows', `${name}.yaml`)
   fs.writeFileSync(flow, 'appId: com.example\n---\n- launchApp\n')
   const result = spawnSync('bash', [SCRIPT, flow], {
     encoding: 'utf8',
     env: {
       ...process.env,
+      ...env,
       // maestro.sh puts $HOME/.maestro/bin first: an empty HOME keeps a real maestro out.
       HOME: tmp,
       PATH: `${path.join(tmp, 'bin')}:${process.env.PATH}`,
@@ -69,7 +76,13 @@ function runFlow(name: string) {
   })
   const report = (file: string) => fs.readFileSync(path.join(tmp, 'reports', file), 'utf8')
   const adbCalls = () => fs.readFileSync(path.join(tmp, 'state', 'adb.log'), 'utf8')
-  return { status: result.status, out: result.stdout, report, adbCalls }
+  const flowsRun = () =>
+    fs
+      .readFileSync(path.join(tmp, 'state', 'maestro.log'), 'utf8')
+      .trim()
+      .split('\n')
+  const reports = () => fs.readdirSync(path.join(tmp, 'reports'))
+  return { status: result.status, out: result.stdout, report, adbCalls, flowsRun, reports }
 }
 
 describe('run-flows.sh', () => {
@@ -99,6 +112,41 @@ describe('run-flows.sh', () => {
     expect(status).not.toBe(0)
     expect(out).not.toContain('[Retried]')
     expect(out).toContain('| fail | ❌ |')
+  })
+
+  it('signs the app back in after a failed flow, without a report of its own', () => {
+    const { status, out, flowsRun, reports } = runFlow('fail')
+
+    expect(status).not.toBe(0)
+    expect(out).toContain('| fail | ❌ |')
+    expect(flowsRun().slice(-2)).toEqual(['fail', 'signBackIn'])
+    expect(reports().filter(file => file.includes('sign-back-in'))).toEqual([])
+  })
+
+  it('leaves the app as it is after a flow that passes', () => {
+    const { flowsRun } = runFlow('pass')
+
+    expect(flowsRun()).not.toContain('signBackIn')
+  })
+
+  it('reports the same failures when signing back in fails', () => {
+    const signedBackIn = runFlow('fail')
+    const notSignedBackIn = runFlow('fail', { FAIL_SIGN_BACK_IN: '1' })
+
+    expect(notSignedBackIn.out).toContain(
+      '::warning::the app could not be signed back in after fail'
+    )
+    expect(notSignedBackIn.status).toBe(signedBackIn.status)
+    expect(notSignedBackIn.out).toContain('### E2E android: 2 passed (0 on retry), 1 failed')
+    expect(signedBackIn.out).toContain('### E2E android: 2 passed (0 on retry), 1 failed')
+  })
+
+  it('does not sign the app back in on iOS', () => {
+    const { status, flowsRun } = runFlow('fail', { PLATFORM: 'ios' })
+
+    expect(status).not.toBe(0)
+    expect(flowsRun()).toContain('fail')
+    expect(flowsRun()).not.toContain('signBackIn')
   })
 
   it('escapes the flow name in the report', () => {
