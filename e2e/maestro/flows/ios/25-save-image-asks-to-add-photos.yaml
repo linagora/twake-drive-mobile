@@ -1,0 +1,46 @@
+appId: com.linagora.twakedrive
+tags:
+  - ios-files
+env:
+  PREVIEW_FILE: 'sample.jpg'
+---
+# Save Image from the preview of a download asks only to add to Photos, so it
+# works for someone who refused the app access to their library.
+- launchApp:
+    stopApp: true
+    permissions:
+      photos: deny
+- runFlow: ../../subflows/assertLoggedIn.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'file-row:${PREVIEW_FILE}'
+    timeout: 30000
+- tapOn:
+    id: 'file-row:${PREVIEW_FILE}'
+- extendedWaitUntil:
+    visible:
+      id: 'preview-image'
+    timeout: 20000
+- tapOn:
+    id: 'preview-image'
+- tapOn:
+    id: 'document-download'
+# the preview hides its bars until a tap
+- extendedWaitUntil:
+    visible: 'Image canvas|Zone de l.image'
+    timeout: 30000
+- tapOn:
+    point: '50%,50%'
+- tapOn: 'Share|Partager'
+- extendedWaitUntil:
+    visible: 'Save Image|Enregistrer l.image'
+    timeout: 15000
+- waitForAnimationToEnd
+# the share sheet runs in another process: a tap on its label lands outside
+# and closes it, a tap on the action's place runs it
+- tapOn:
+    point: '39%,89%'
+- extendedWaitUntil:
+    visible: '.*(add to your Photos|ajouter .* Photos).*'
+    timeout: 15000
+- tapOn: 'Allow|Autoriser'
