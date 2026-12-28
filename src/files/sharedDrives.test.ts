@@ -71,6 +71,15 @@ describe('fetchSharedDrives', () => {
     })
   })
 
+  it('reads the shortcut a recipient received the drive as', () => {
+    expect(toSharedDriveEntry({ _id: 'sharing-F', shortcut_id: 'shortcut-F' })?.shortcutId).toBe(
+      'shortcut-F'
+    )
+    expect(
+      toSharedDriveEntry({ id: 'sharing-G', attributes: { shortcut_id: 'shortcut-G' } })?.shortcutId
+    ).toBe('shortcut-G')
+  })
+
   it('marks an organisational drive', () => {
     expect(toSharedDriveEntry({ _id: 'sharing-D', org_drive: true })?.orgDrive).toBe(true)
   })

@@ -52,6 +52,49 @@ describe('buildSharingRows', () => {
     expect(rows.map(r => r.key)).toEqual(['drive:drive-1', 'd1', 'f1'])
   })
 
+  it('lists an accepted drive once, without the shortcut it came as', () => {
+    const rows = buildSharingRows({
+      files: [file('shortcut-1', 'Plans.url')],
+      drives: [drive('drive-1', { name: 'Plans', shortcutId: 'shortcut-1' })],
+      tab: 'with-me',
+      sortDir: 'asc'
+    })
+    expect(rows.map(r => r.key)).toEqual(['drive:drive-1'])
+  })
+
+  // A pending share is not in the drives listing: its shortcut is the only way to accept it.
+  it('keeps the shortcut of a share not accepted yet', () => {
+    const rows = buildSharingRows({
+      files: [file('shortcut-2', 'Budget.url')],
+      drives: [drive('drive-1', { shortcutId: 'shortcut-1' })],
+      tab: 'with-me',
+      sortDir: 'asc'
+    })
+    expect(rows.map(r => r.key)).toEqual(['drive:drive-1', 'shortcut-2'])
+  })
+
+  // Offline with no cached listing, or when GET /sharings/drives failed.
+  it('keeps the shortcut when the drives listing is empty', () => {
+    const rows = buildSharingRows({
+      files: [file('shortcut-1', 'Plans.url')],
+      drives: [],
+      tab: 'with-me',
+      sortDir: 'asc'
+    })
+    expect(rows.map(r => r.key)).toEqual(['shortcut-1'])
+  })
+
+  // An older stack sends no shortcut_id in the drives listing.
+  it('keeps the shortcut of a drive listed without its shortcut id', () => {
+    const rows = buildSharingRows({
+      files: [file('shortcut-1', 'Plans.url')],
+      drives: [drive('drive-1')],
+      tab: 'with-me',
+      sortDir: 'asc'
+    })
+    expect(rows.map(r => r.key)).toEqual(['drive:drive-1', 'shortcut-1'])
+  })
+
   it('sorts each group by name, in the direction asked', () => {
     const rows = buildSharingRows({
       files: [file('f1', 'beta'), file('f2', 'alpha')],

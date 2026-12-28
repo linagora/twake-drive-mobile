@@ -99,11 +99,15 @@ export const buildSharingRows = <F extends SharingRowFile>({
       file: document
     }
   })
-  const claimedRootIds = new Set(
-    drives.map(drive => drive.rootFolderId).filter((id): id is string => !!id)
+  // A recipient also holds the shortcut they received a drive as. Once the
+  // drive is listed, its row stands for that shortcut, as on twake-drive web.
+  const claimedIds = new Set(
+    drives
+      .flatMap(drive => [drive.rootFolderId, drive.shortcutId])
+      .filter((id): id is string => !!id)
   )
   const fileRows: SharingRow<F>[] = files
-    .filter(file => !claimedRootIds.has(file._id))
+    .filter(file => !claimedIds.has(file._id))
     .map(file => ({
       key: file._id,
       name: file.name,

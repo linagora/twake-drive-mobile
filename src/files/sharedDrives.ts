@@ -24,6 +24,8 @@ export interface SharedDriveEntry {
   /** Last activity on the sharing itself, which is the only date a drive has:
    *  the listing says nothing about its content. */
   updatedAt?: string
+  /** The shortcut a recipient received the drive as, which the drive row stands for. */
+  shortcutId?: string
 }
 
 interface RawSharingRule {
@@ -38,6 +40,7 @@ interface RawSharingFields {
   drive_root_type?: string
   created_at?: string
   updated_at?: string
+  shortcut_id?: string
   rules?: RawSharingRule[]
 }
 
@@ -75,7 +78,8 @@ export const toSharedDriveEntry = (raw: RawSharing): SharedDriveEntry | null => 
     // The stack leaves drive_root_type out when the root is a directory.
     rootType: (raw.drive_root_type ?? attrs.drive_root_type) === 'file' ? 'file' : 'directory',
     mime: rules?.[0]?.mime,
-    updatedAt: latestDate(raw.created_at ?? attrs.created_at, raw.updated_at ?? attrs.updated_at)
+    updatedAt: latestDate(raw.created_at ?? attrs.created_at, raw.updated_at ?? attrs.updated_at),
+    shortcutId: raw.shortcut_id ?? attrs.shortcut_id
   }
 }
 
