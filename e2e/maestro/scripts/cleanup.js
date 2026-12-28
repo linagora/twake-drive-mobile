@@ -1,4 +1,4 @@
-// Deletes for good what seed.js created, and the root entries named in NAMES
+// Deletes for good what seed.js and seedContacts.js created, and the root entries named in NAMES
 // (comma separated) for what a flow creates through the UI. Anything already
 // gone is not an error: the flow may have deleted it itself.
 
@@ -21,3 +21,11 @@ ids.forEach(id => {
   http.request(STACK_URL + '/files/trash/' + id, { method: 'DELETE', headers: headers })
 })
 output.seeded = []
+
+;(output.seededContacts || []).forEach(contact => {
+  http.request(
+    STACK_URL + '/data/io.cozy.contacts/' + contact.id + '?rev=' + encodeURIComponent(contact.rev),
+    { method: 'DELETE', headers: headers }
+  )
+})
+output.seededContacts = []
