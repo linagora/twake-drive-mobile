@@ -1,5 +1,6 @@
 import CozyClient, { CozyLink, Q, StackLink } from 'cozy-client'
 import PouchLink from 'cozy-pouch-link'
+import type { DB } from '@op-engineering/op-sqlite'
 
 import { accountStorage, ScopedStorage } from '@/storage/accountScope'
 
@@ -160,7 +161,10 @@ export const getLinks = (): CozyLink[] => {
     doctypesReplicationOptions: { ...doctypesReplicationOptions },
     pouch: {
       options: {
-        adapter: 'react-native-sqlite'
+        adapter: 'react-native-sqlite',
+        // The query engine writes its indexes on a second connection: a write
+        // waits for its lock instead of failing at once with "database is locked".
+        onOpen: (db: DB) => db.executeSync('PRAGMA busy_timeout = 5000')
       }
     },
     ...(__DEV__ ? { performanceApi: metroPerformanceApi } : {})

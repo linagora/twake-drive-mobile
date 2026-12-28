@@ -30,6 +30,14 @@ describe('getLinks', () => {
     expect(opts.platform.pouchAdapter).toBe('POUCH_ADAPTER_SENTINEL')
   })
 
+  it('makes each connection wait for a write lock held by another one', () => {
+    getLinks()
+    const opts = (PouchLink as unknown as jest.Mock).mock.calls[0][0]
+    const db = { executeSync: jest.fn() }
+    opts.pouch.options.onOpen(db)
+    expect(db.executeSync).toHaveBeenCalledWith('PRAGMA busy_timeout = 5000')
+  })
+
   it('replicates every offlineDoctype with strategy=fromRemote', () => {
     getLinks()
     const opts = (PouchLink as unknown as jest.Mock).mock.calls[0][0]
