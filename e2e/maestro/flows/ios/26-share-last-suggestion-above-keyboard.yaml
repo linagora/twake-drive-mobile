@@ -1,0 +1,62 @@
+appId: com.linagora.twakedrive
+tags:
+  - ios-files
+onFlowComplete:
+  - runFlow: ../../subflows/cleanup.yaml
+---
+# The share sheet makes room for the keyboard: the last of the eight
+# suggestions can be scrolled above it and picked, instead of the tap landing
+# on a key.
+- runScript:
+    file: ../../scripts/seed.js
+    env:
+      SEED: '[{"key":"file","kind":"file","prefix":"E2E-suggestions","ext":"txt"}]'
+- runScript:
+    file: ../../scripts/seedContacts.js
+    env:
+      PREFIX: 'Clavier'
+      COUNT: '8'
+- runFlow: ../../subflows/openDrive.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'file-row:${output.file.name}'
+    timeout: 60000
+- tapOn:
+    id: 'file-actions:${output.file.name}'
+- waitForAnimationToEnd
+- tapOn:
+    id: 'action-share'
+- extendedWaitUntil:
+    visible:
+      id: 'share-recipients-title'
+    timeout: 20000
+- tapOn:
+    id: 'share-add-recipient'
+- tapOn:
+    id: 'share-email-input'
+- inputText: 'clavier'
+- extendedWaitUntil:
+    visible: '.*${output.contacts[0].email}.*'
+    timeout: 30000
+- waitForAnimationToEnd
+# Maestro counts a row under the keyboard as visible, so scroll by hand to the end.
+- swipe:
+    from:
+      text: '.*${output.contacts[1].email}.*'
+    direction: UP
+    duration: 600
+- waitForAnimationToEnd
+- swipe:
+    from:
+      text: '.*${output.contacts[5].email}.*'
+    direction: UP
+    duration: 600
+- waitForAnimationToEnd
+- tapOn: '.*${output.contacts[7].email}.*'
+- extendedWaitUntil:
+    visible: '${output.contacts[7].email}'
+    timeout: 5000
+- assertVisible:
+    id: 'recipient-chip'
+- tapOn:
+    id: 'share-close'
