@@ -30,7 +30,7 @@ DEVICE_ARGS=(--platform "$PLATFORM")
 mkdir -p "$REPORTS"
 
 token() {
-  docker exec "$STACK_CONTAINER" cozy-stack instances token-cli "$INSTANCE_DOMAIN" io.cozy.files |
+  docker exec "$STACK_CONTAINER" cozy-stack instances token-cli "$INSTANCE_DOMAIN" io.cozy.files io.cozy.contacts |
     tr -d '\r\n'
 }
 
