@@ -62,9 +62,7 @@ export default function MetadataRoute() {
   })
   const lookupData = fileLookup.data
   const file = (Array.isArray(lookupData) ? lookupData[0] : lookupData) as
-    | FileQueryResult
-    | null
-    | undefined
+    FileQueryResult | null | undefined
 
   const offlineEntry = useOfflineState(fileId ?? undefined)
   const { pin, unpin } = useOfflineActions()

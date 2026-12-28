@@ -1,13 +1,5 @@
 export type CreateActionName =
-  | 'folder'
-  | 'note'
-  | 'docs'
-  | 'text'
-  | 'sheet'
-  | 'slide'
-  | 'excalidraw'
-  | 'shortcut'
-  | 'upload'
+  'folder' | 'note' | 'docs' | 'text' | 'sheet' | 'slide' | 'excalidraw' | 'shortcut' | 'upload'
 
 export interface CreateActionsOptions {
   /** Set when the folder is browsed through `/sharings/drives/<id>`. */

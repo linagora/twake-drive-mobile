@@ -119,9 +119,7 @@ export default function ShareRoute() {
   })
   const lookupData = fileLookup.data
   const fileFromQuery = (Array.isArray(lookupData) ? lookupData[0] : lookupData) as
-    | FileQueryResult
-    | null
-    | undefined
+    FileQueryResult | null | undefined
   const file: ShareSheetFile | null = fileFromQuery
     ? {
         _id: fileFromQuery._id,
