@@ -36,9 +36,13 @@ jest.mock('pouchdb-find', () => ({ __esModule: true, default: () => undefined })
 jest.mock('pouchdb-mapreduce', () => ({ __esModule: true, default: () => undefined }))
 jest.mock('pouchdb-replication', () => ({ __esModule: true, default: () => undefined }))
 
+import { getOnlineMonitor } from '@/network/OnlineMonitor'
 import { platformReactNative } from './platformReactNative'
 
 describe('platformReactNative', () => {
+  // Importing the platform starts the online monitor and its probe interval.
+  afterAll(() => getOnlineMonitor().dispose())
+
   it('has pouchAdapter wired (not undefined → would fall back to pouchdb-browser)', () => {
     expect(platformReactNative.pouchAdapter).toBeDefined()
   })
