@@ -53,6 +53,8 @@
     </array>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Allow $(PRODUCT_NAME) to connect to the development server on your local network.</string>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>$(PRODUCT_NAME) saves the pictures you download to your photo library.</string>
     <key>NSPhotoLibraryUsageDescription</key>
     <string>$(PRODUCT_NAME) saves your photos and videos to your Drive.</string>
     <key>NSUserActivityTypes</key>
