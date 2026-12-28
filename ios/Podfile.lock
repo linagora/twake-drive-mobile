@@ -269,7 +269,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - op-sqlite (19.0.5):
+  - op-sqlite (19.1.1):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -292,7 +292,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - QuickCrypto (1.1.9):
+  - QuickCrypto (1.1.12):
     - hermes-engine
     - NitroModules
     - RCTRequired
@@ -1652,7 +1652,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - react-native-blob-util (1.1.1):
+  - react-native-blob-util (1.2.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -1744,7 +1744,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - react-native-quick-base64 (3.0.1):
+  - react-native-quick-base64 (3.0.3):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -3070,8 +3070,8 @@ SPEC CHECKSUMS:
   MMKVCore: 3d16ce9f7d411e135020915fde98a056859a1efa
   NitroMmkv: 1cbda910413acda474751ac9b2522a6d466f74ad
   NitroModules: f1a11047ebbb0202a7d0033d6e99ad0527d34b00
-  op-sqlite: f2f4f6772baddc2a53d55e9547b6aada8df12830
-  QuickCrypto: c938fb185096f07b20d1fd612c413c684ef6381c
+  op-sqlite: f731d668ca7f73b5c6a9fe4eb53353623d5f5cfe
+  QuickCrypto: fba22a313fc14c5bfbbb836b73011edf933ab47d
   RCT-Folly: 82921e585c0400eda46fac1068297aa9dfb035e4
   RCTDeprecation: 02160dc7c1a1aef6efe0b5b218033a59c779f751
   RCTRequired: acc9dd2d0c0be70c367a56f1dd2c539516edeb6e
@@ -3112,11 +3112,11 @@ SPEC CHECKSUMS:
   React-Mapbuffer: 1774661aa8456a4238465c66c4bcc9056a801ded
   React-microtasksnativemodule: f4a22f45bcc50620d8125ec65f6a9a5b5a64fe55
   React-mutationobservernativemodule: 99d454b54ece6ce25325cd5b14fcf5c5fbc43ab4
-  react-native-blob-util: d6d697d317d909e343fdd36ff6bdfac72586aff4
+  react-native-blob-util: 90b1b33fc101f8cc2f34714d5636e4b58c17f467
   react-native-get-random-values: 625b34d7f8a66d85c594071603f748d756bd90da
   react-native-netinfo: 687391ecedb199c6d67fbc46c87cbae3277de967
   react-native-pdf: 4367fe3940668c9549ac90b44998312b99e53f7d
-  react-native-quick-base64: d530613fbc277aa6899775d17f3bc8390399026c
+  react-native-quick-base64: b897de56cfad4f3d83f6d542909bcb8fbd674b9d
   react-native-safe-area-context: 56700b839169ce88ffcec68c40447916fe512462
   react-native-vector-icons-material-design-icons: 2feb568484fd30aa33dbff7fc440eab8fa92346c
   react-native-webview: 3a3d1fd130d39e4dcabeebe89e6b245478ee177e
