@@ -145,13 +145,26 @@ FAILED=()
 RETRIED=()
 HUNG=()
 
+# The Maestro report alone does not tell a lost tap from an intent the app
+# never handled: keep the resumed activity and the system log of a failure.
+record_failure() {
+  FAILED+=("$1")
+  [ "$PLATFORM" = android ] || return 0
+  local adb=(adb ${MAESTRO_DEVICE:+-s "$MAESTRO_DEVICE"})
+  {
+    "${adb[@]}" shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity'
+    # Maestro's own lines fill 3000 lines in about 15 s.
+    "${adb[@]}" logcat -d -t 3000 Maestro:S
+  } >"$REPORTS/$1.android.log" 2>&1
+}
+
 # Records the flow as passed, retried (passed on retry), failed or hung (timed out twice).
 settle() {
   local name="$1" rc=0
   run "$@" || rc=$?
   if ! is_timeout "$rc"; then
     if [ "$rc" -eq 0 ]; then PASSED+=("$name"); else
-      FAILED+=("$name")
+      record_failure "$name"
       sign_back_in "$name"
     fi
     return
@@ -171,7 +184,7 @@ settle() {
     HUNG+=("$name")
     sign_back_in "$name"
   else
-    FAILED+=("$name")
+    record_failure "$name"
     sign_back_in "$name"
   fi
 }

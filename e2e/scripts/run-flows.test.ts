@@ -149,6 +149,14 @@ describe('run-flows.sh', () => {
     expect(flowsRun()).not.toContain('signBackIn')
   })
 
+  it('keeps the resumed activity and the system log of a failed flow', () => {
+    const { report, adbCalls } = runFlow('fail')
+
+    expect(adbCalls()).toContain('shell dumpsys activity activities')
+    expect(adbCalls()).toContain('logcat -d -t 3000 Maestro:S')
+    expect(() => report('fail.android.log')).not.toThrow()
+  })
+
   it('escapes the flow name in the report', () => {
     const { report } = runFlow('hang-twice&<x>')
 
