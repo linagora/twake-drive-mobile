@@ -23,4 +23,17 @@ appId: com.android.documentsui
     visible: 'Share|Partager'
     timeout: 10000
 - tapOn: 'Share|Partager'
-- tapOn: 'Twake Drive'
+# A tap on the first 'Twake Drive' the sheet shows can be lost: the sheet stays
+# and the app never starts (#694). The entry of its list of targets takes it.
+# android:id/resolver_list is the system's own id, checked on API 30: on an
+# image without it the wait fails outright instead of losing a tap.
+- extendedWaitUntil:
+    visible:
+      text: 'Twake Drive'
+      childOf:
+        id: 'android:id/resolver_list'
+    timeout: 10000
+- tapOn:
+    text: 'Twake Drive'
+    childOf:
+      id: 'android:id/resolver_list'
