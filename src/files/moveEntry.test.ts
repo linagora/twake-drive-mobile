@@ -1,5 +1,8 @@
+const mockSyncImmediately = jest.fn()
+
 jest.mock('@/pouchdb/triggerReplication', () => ({
-  triggerPouchReplication: jest.fn()
+  triggerPouchReplication: jest.fn(),
+  getPouchLink: () => ({ pouches: { syncImmediately: mockSyncImmediately } })
 }))
 
 jest.mock('./applyStackDoc', () => ({
@@ -117,6 +120,20 @@ describe('moveEntry', () => {
       expect(client.collection).toHaveBeenCalledWith('io.cozy.files', { driveId: 'drive-1' })
       expect(updateAttributes).toHaveBeenCalledWith('src', { dir_id: 'dest' })
       expect(applyStackDoc).not.toHaveBeenCalled()
+    })
+
+    it('replicates the drive right away, so its listing drops the moved item', async () => {
+      mockSyncImmediately.mockClear()
+      const updateAttributes = jest.fn().mockResolvedValue({ data: { _id: 'src', dir_id: 'dest' } })
+      await moveEntry(buildClient({ updateAttributes }), entry, 'dest', { driveId: 'drive-1' })
+      expect(mockSyncImmediately).toHaveBeenCalled()
+    })
+
+    it('leaves the replication schedule alone for a move in My Drive', async () => {
+      mockSyncImmediately.mockClear()
+      const updateAttributes = jest.fn().mockResolvedValue({ data: { _id: 'src', dir_id: 'dest' } })
+      await moveEntry(buildClient({ updateAttributes }), entry, 'dest')
+      expect(mockSyncImmediately).not.toHaveBeenCalled()
     })
 
     it('on 409 with force: picks the unique name from the drive folder', async () => {

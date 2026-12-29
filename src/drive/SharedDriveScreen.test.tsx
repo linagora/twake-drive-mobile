@@ -1,14 +1,25 @@
 import React from 'react'
-import { render } from '@testing-library/react-native'
+import { act, render, waitFor } from '@testing-library/react-native'
 
 const mockUseFileRowActions = jest.fn()
 let mockCanWrite = true
 
+const mockListeners = new Map<string, Set<() => void>>()
+const mockClient = {
+  on: (event: string, listener: () => void) => {
+    if (!mockListeners.has(event)) mockListeners.set(event, new Set())
+    mockListeners.get(event)?.add(listener)
+  },
+  removeListener: (event: string, listener: () => void) =>
+    mockListeners.get(event)?.delete(listener)
+}
+
 jest.mock('expo-router', () => ({
-  useFocusEffect: jest.fn(),
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  useFocusEffect: (effect: () => void) => require('react').useEffect(effect, [effect]),
   useLocalSearchParams: () => ({ path: ['drive-1', 'sub'] })
 }))
-jest.mock('cozy-client', () => ({ useClient: () => ({}) }))
+jest.mock('cozy-client', () => ({ useClient: () => mockClient }))
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
 jest.mock('@/ui/AppBar', () => ({ AppBar: () => null }))
 jest.mock('@/drive/CreateMenu', () => ({ CreateMenu: () => null }))
@@ -42,6 +53,27 @@ jest.mock('@/files/useFileRowActions', () => ({
 }))
 
 import { SharedDriveScreen } from './SharedDriveScreen'
+import { querySharedDriveFolder } from '@/files/sharedDrives'
+
+describe('SharedDriveScreen folder listing', () => {
+  it('lists the folder again once a replication ends, so a move shows up', async () => {
+    const { unmount } = render(<SharedDriveScreen basePath="/shared/drive" />)
+    await waitFor(() => expect(querySharedDriveFolder).toHaveBeenCalled())
+    ;(querySharedDriveFolder as jest.Mock).mockClear()
+
+    act(() => mockListeners.get('pouchlink:sync:end')?.forEach(listener => listener()))
+
+    await waitFor(() =>
+      expect(querySharedDriveFolder).toHaveBeenCalledWith(
+        mockClient,
+        { driveId: 'drive-1', owner: false },
+        'sub'
+      )
+    )
+    unmount()
+    expect(mockListeners.get('pouchlink:sync:end')?.size ?? 0).toBe(0)
+  })
+})
 
 describe('SharedDriveScreen row actions', () => {
   beforeEach(() => mockUseFileRowActions.mockClear())

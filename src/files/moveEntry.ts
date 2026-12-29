@@ -1,6 +1,6 @@
 import CozyClient, { Q } from 'cozy-client'
 
-import { triggerPouchReplication } from '@/pouchdb/triggerReplication'
+import { getPouchLink, triggerPouchReplication } from '@/pouchdb/triggerReplication'
 
 import { applyStackDoc } from './applyStackDoc'
 import { driveScope } from './driveScope'
@@ -70,9 +70,12 @@ export const moveEntry = async (
   ) as unknown as FilesCollection
   const force = options?.force ?? false
   // A drive's documents live in that drive's own database, which replication
-  // brings up to date; the main one must not get a copy.
+  // brings up to date; the main one must not get a copy. Under periodic sync,
+  // startReplication is a no-op once the loop runs, so the drive's replica
+  // would wait for the next tick without syncImmediately.
   const applyMoved = async (doc: { _id: string; dir_id: string }): Promise<void> => {
-    if (!driveId) await applyStackDoc(client, doc)
+    if (driveId) getPouchLink(client)?.pouches?.syncImmediately?.()
+    else await applyStackDoc(client, doc)
     triggerPouchReplication(client, 'io.cozy.files')
   }
 
