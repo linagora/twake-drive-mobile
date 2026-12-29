@@ -72,8 +72,9 @@ enum ItemMapper {
       ? .folder
       : (f.mime.flatMap { UTType(mimeType: $0) } ?? .data)
 
-    var caps: NSFileProviderItemCapabilities = [.allowsReading, .allowsDeleting, .allowsRenaming, .allowsReparenting]
-    if !f.trashed && f.dirId != trashDocID { caps.insert(.allowsTrashing) }
+    // Trashed items keep .allowsTrashing: without it, Files offers no "Recover" on them
+    // in Recently Deleted (seen on iOS 26.3, not documented by Apple).
+    var caps: NSFileProviderItemCapabilities = [.allowsReading, .allowsDeleting, .allowsRenaming, .allowsReparenting, .allowsTrashing]
     if f.isDir {
       caps.insert(.allowsAddingSubItems)
       caps.insert(.allowsContentEnumerating)

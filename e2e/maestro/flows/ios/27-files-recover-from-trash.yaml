@@ -1,0 +1,51 @@
+appId: com.linagora.twakedrive
+tags:
+  - ios-files
+onFlowComplete:
+  - runFlow: ../../subflows/cleanup.yaml
+---
+# Files offers "Recover" on a Twake Drive item in Recently Deleted, and the
+# item is back in the app once recovered.
+- runScript:
+    file: ../../scripts/seed.js
+    env:
+      SEED: '[{"key":"folder","kind":"folder","prefix":"Rc"}]'
+- runFlow: ../../subflows/openDrive.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'folder-row:${output.folder.name}'
+    timeout: 60000
+- launchApp:
+    appId: com.apple.DocumentsApp
+    stopApp: true
+- tapOn: 'Browse|Explorer'
+- tapOn: 'Browse|Explorer'
+- tapOn: 'Twake Drive'
+- extendedWaitUntil:
+    visible: '${output.folder.name}'
+    timeout: 30000
+- longPressOn: '${output.folder.name}'
+- waitForAnimationToEnd
+- swipe:
+    start: 40%, 55%
+    end: 40%, 25%
+- tapOn: 'Delete|Supprimer'
+- extendedWaitUntil:
+    notVisible: '${output.folder.name}'
+    timeout: 30000
+- tapOn: 'Browse|Explorer'
+- tapOn: 'Recently Deleted|Suppressions récentes'
+- extendedWaitUntil:
+    visible: '${output.folder.name}'
+    timeout: 60000
+- longPressOn: '${output.folder.name}'
+- waitForAnimationToEnd
+- assertVisible: 'Recover|Récupérer'
+- tapOn: 'Recover|Récupérer'
+- waitForAnimationToEnd
+- launchApp:
+    appId: com.linagora.twakedrive
+- extendedWaitUntil:
+    visible:
+      id: 'folder-row:${output.folder.name}'
+    timeout: 60000
