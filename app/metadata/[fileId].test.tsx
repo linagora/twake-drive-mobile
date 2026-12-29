@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 const mockBack = jest.fn()
 const mockPush = jest.fn()
 const mockReplace = jest.fn()
+let mockParams: { fileId: string; driveId?: string } = { fileId: 'f1' }
 
 jest.mock('expo-router', () => ({
   __esModule: true,
@@ -15,7 +16,7 @@ jest.mock('expo-router', () => ({
     replace: mockReplace,
     canGoBack: () => true
   }),
-  useLocalSearchParams: () => ({ fileId: 'f1' })
+  useLocalSearchParams: () => mockParams
 }))
 
 const mockUseQuery = jest.fn()
@@ -37,7 +38,9 @@ jest.mock('cozy-client', () => ({
   __esModule: true,
   useClient: () => mockClient,
   useQuery: (...args: unknown[]) => mockUseQuery(...args),
-  Q: () => ({ getById: () => ({}) })
+  Q: () => ({
+    getById: (id: string) => ({ id, sharingById: (sharingId: string) => ({ id, sharingId }) })
+  })
 }))
 
 const mockPin = jest.fn()
@@ -68,6 +71,7 @@ jest.mock('@/offline/FileSystemRepo', () => ({
 import { renameEntry } from '@/files/renameEntry'
 import { optimisticFiles } from '@/files/optimisticFiles'
 import { softDeleteEntry } from '@/files/deleteFile'
+import * as thumbnailModule from '@/ui/FileThumbnail'
 import MetadataRoute from './[fileId]'
 
 const wrap = (ui: React.ReactElement) => <PaperProvider>{ui}</PaperProvider>
@@ -92,6 +96,7 @@ describe('MetadataRoute', () => {
     mockUnpin.mockReset()
     mockRevert.mockReset()
     ;(optimisticFiles as jest.Mock).mockClear()
+    mockParams = { fileId: 'f1' }
     mockUseQuery.mockReturnValue({
       data: defaultFileData,
       fetchStatus: 'loaded',
@@ -280,6 +285,71 @@ describe('MetadataRoute', () => {
     expect(screen.getByText('drive.preview.loadFailed')).toBeOnTheScreen()
     expect(mockBack).not.toHaveBeenCalled()
     spy.mockRestore()
+  })
+
+  describe('a file of a drive shared with the user', () => {
+    beforeEach(() => {
+      mockParams = { fileId: 'f1', driveId: 'drive-1' }
+    })
+
+    it('reads the file through the drive', () => {
+      render(wrap(<MetadataRoute />))
+      expect(mockUseQuery).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ as: 'io.cozy.files/f1/drive/drive-1', driveId: 'drive-1' })
+      )
+    })
+
+    // Before the drive has replicated, the stack serves the file: only a query
+    // naming the drive reaches its route instead of the member's own /files.
+    it('names the drive on the query itself', () => {
+      render(wrap(<MetadataRoute />))
+      expect(mockUseQuery).toHaveBeenCalledWith(
+        { id: 'f1', sharingId: 'drive-1' },
+        expect.anything()
+      )
+    })
+
+    it('offers neither move nor keep offline, which go through the member routes', () => {
+      render(wrap(<MetadataRoute />))
+      expect(screen.queryByText('drive.fileMeta.move')).toBeNull()
+      expect(screen.queryByRole('switch')).toBeNull()
+    })
+
+    it('hands the drive to the thumbnail', () => {
+      const thumbnail = jest.spyOn(thumbnailModule, 'FileThumbnail')
+      render(wrap(<MetadataRoute />))
+      expect(thumbnail.mock.calls.map(([props]) => props)).toContainEqual(
+        expect.objectContaining({ size: 120, driveId: 'drive-1' })
+      )
+      thumbnail.mockRestore()
+    })
+
+    it('opens the file through the drive', async () => {
+      mockUseQuery.mockReturnValue({
+        data: { ...defaultFileData, name: 'croquis.excalidraw', mime: 'application/json' },
+        fetchStatus: 'loaded',
+        fetch: jest.fn()
+      })
+      mockOpenEditor.mockResolvedValue(undefined)
+      render(wrap(<MetadataRoute />))
+      await act(async () => {
+        fireEvent.press(screen.getByText('drive.fileMeta.open'))
+      })
+      expect(mockOpenEditor).toHaveBeenCalledWith(expect.objectContaining({ _id: 'f1' }), 'drive-1')
+    })
+
+    it('carries the drive to the share screen', () => {
+      render(wrap(<MetadataRoute />))
+      fireEvent.press(screen.getByText('drive.fileMeta.share'))
+      expect(mockReplace).toHaveBeenCalledWith('/share/f1?driveId=drive-1')
+    })
+
+    it('offers neither rename nor delete, as the list of a drive', () => {
+      render(wrap(<MetadataRoute />))
+      expect(screen.queryByText('drive.fileMeta.rename')).toBeNull()
+      expect(screen.queryByText('drive.fileMeta.delete')).toBeNull()
+    })
   })
 
   it('calls pin when the offline switch is toggled on', () => {

@@ -4,11 +4,12 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 
 const mockBack = jest.fn()
 const mockPush = jest.fn()
+let mockParams: { fileId: string; driveId?: string } = { fileId: 'f1' }
 
 jest.mock('expo-router', () => ({
   __esModule: true,
   useRouter: () => ({ back: mockBack, push: mockPush, replace: jest.fn(), canGoBack: () => true }),
-  useLocalSearchParams: () => ({ fileId: 'f1' })
+  useLocalSearchParams: () => mockParams
 }))
 
 const pdfFile = {
@@ -124,6 +125,7 @@ describe('PreviewScreen', () => {
     mockFetch.mockReset()
     mockKind = 'pdf'
     mockLookup = { data: pdfFile, fetchStatus: 'loaded' }
+    mockParams = { fileId: 'f1' }
   })
 
   it('names a PDF and takes the user back from the floating chrome', () => {
@@ -140,6 +142,14 @@ describe('PreviewScreen', () => {
     expect(screen.getByTestId('document-download')).toBeOnTheScreen()
     fireEvent.press(screen.getByTestId('document-info'))
     expect(mockPush).toHaveBeenCalledWith('/metadata/f1')
+  })
+
+  it('carries the drive to the details of a file inside one', () => {
+    mockKind = 'image'
+    mockParams = { fileId: 'f1', driveId: 'drive-1' }
+    render(wrap(<PreviewScreen />))
+    fireEvent.press(screen.getByTestId('document-info'))
+    expect(mockPush).toHaveBeenCalledWith('/metadata/f1?driveId=drive-1')
   })
 
   it('keeps the name and the way back on an image too', () => {
