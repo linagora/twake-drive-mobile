@@ -3,7 +3,7 @@ import { Platform, StatusBar, StyleSheet } from 'react-native'
 import * as SafeArea from 'react-native-safe-area-context'
 import React from 'react'
 import { Provider as PaperProvider } from 'react-native-paper'
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 
 const mockUseQuery = jest.fn()
 
@@ -25,6 +25,11 @@ jest.mock('cozy-client', () => ({
       })
     })
   })
+}))
+
+const mockUseDriveFolder = jest.fn()
+jest.mock('./useDriveFolder', () => ({
+  useDriveFolder: (...args: unknown[]) => mockUseDriveFolder(...args)
 }))
 
 jest.mock('@/files/createFolder', () => ({
@@ -95,6 +100,12 @@ const defaultProps = {
 describe('FolderPicker', () => {
   beforeEach(() => {
     mockUseQuery.mockReset()
+    mockUseDriveFolder.mockReturnValue({
+      folder: null,
+      children: [],
+      status: 'loaded',
+      reload: jest.fn()
+    })
     ;(createFolder as jest.Mock).mockClear()
     defaultProps.onDrillIn.mockReset()
     defaultProps.onNavigateUp.mockReset()
@@ -219,6 +230,59 @@ describe('FolderPicker', () => {
     fireEvent.press(screen.getByLabelText('drive.move.newFolder'))
     // CreateFolderDialog renders a title whose translation key is returned as-is.
     expect(screen.getByText('drive.createFolder.title')).toBeOnTheScreen()
+  })
+
+  describe('inside a shared drive', () => {
+    const driveProps = { ...defaultProps, driveId: 'drive-1', driveRootId: 'drive-root' }
+    const listDrive = (folder: { _id: string; name: string; dir_id?: string }) =>
+      mockUseDriveFolder.mockReturnValue({
+        folder,
+        children: [subfolder('a', 'Plans'), file('f', 'notes.txt')],
+        status: 'loaded',
+        reload: jest.fn()
+      })
+
+    beforeEach(() => {
+      mockUseDriveFolder.mockReset()
+      setupQueries('Mine', [subfolder('mine', 'Not in the drive')])
+    })
+
+    it('lists the drive folder, not the user’s own folder of that id', () => {
+      listDrive({ _id: 'sub', name: 'Sub-A', dir_id: 'drive-root' })
+      render(wrap(<FolderPicker {...driveProps} currentFolderId="sub" />))
+      expect(mockUseDriveFolder).toHaveBeenCalledWith('drive-1', 'sub')
+      expect(screen.getByText('Sub-A')).toBeOnTheScreen()
+      expect(screen.getByText('Plans')).toBeOnTheScreen()
+      expect(screen.getByText('notes.txt')).toBeOnTheScreen()
+      expect(screen.queryByText('Not in the drive')).toBeNull()
+    })
+
+    it('climbs to the folder holding this one inside the drive', () => {
+      listDrive({ _id: 'sub', name: 'Sub-A', dir_id: 'drive-root' })
+      render(wrap(<FolderPicker {...driveProps} currentFolderId="sub" />))
+      fireEvent.press(screen.getByTestId('folder-picker-up'))
+      expect(driveProps.onNavigateUp).toHaveBeenCalledWith('drive-root')
+    })
+
+    it('stops at the root of the drive, which stays a destination', () => {
+      listDrive({ _id: 'drive-root', name: 'Plans drive', dir_id: 'bob-root' })
+      render(wrap(<FolderPicker {...driveProps} currentFolderId="drive-root" />))
+      expect(screen.queryByTestId('folder-picker-up')).toBeNull()
+      expect(screen.getByText('Plans drive')).toBeOnTheScreen()
+      fireEvent.press(screen.getByTestId('folder-picker-confirm'))
+      expect(driveProps.onConfirm).toHaveBeenCalledWith({ _id: 'drive-root', name: 'Plans drive' })
+    })
+
+    it('creates a new folder inside the drive', async () => {
+      listDrive({ _id: 'sub', name: 'Sub-A', dir_id: 'drive-root' })
+      render(wrap(<FolderPicker {...driveProps} currentFolderId="sub" />))
+      fireEvent.press(screen.getByLabelText('drive.move.newFolder'))
+      fireEvent.changeText(screen.getByTestId('create-folder-name-input'), 'New')
+      fireEvent.press(screen.getByTestId('create-folder-submit'))
+      await waitFor(() =>
+        expect(createFolder).toHaveBeenCalledWith(expect.anything(), 'New', 'sub', 'drive-1')
+      )
+    })
   })
 
   describe('the header and the status bar', () => {

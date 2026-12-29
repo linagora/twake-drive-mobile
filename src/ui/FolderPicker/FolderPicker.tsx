@@ -28,6 +28,7 @@ import {
 import { useSideInset } from '@/ui/useSideInset'
 import { sortFileList } from '@/files/sortFileList'
 import { FolderPickerRow, FolderPickerRowItem } from './FolderPickerRow'
+import { useDriveFolder } from './useDriveFolder'
 
 const FOOTER_PADDING = 16
 
@@ -47,6 +48,10 @@ export interface FolderPickerProps {
   onNavigateUp: (parentId: string) => void
   onConfirm: (folder: FolderPickerSelection) => void
   onCancel: () => void
+  /** Browses this shared drive instead of the user's own files. */
+  driveId?: string
+  /** Root folder of that drive: the picker goes no higher. */
+  driveRootId?: string
 }
 
 export const FolderPicker = ({
@@ -58,7 +63,9 @@ export const FolderPicker = ({
   onDrillIn,
   onNavigateUp,
   onConfirm,
-  onCancel
+  onCancel,
+  driveId,
+  driveRootId
 }: FolderPickerProps) => {
   const { t } = useTranslation()
   const theme = useTheme()
@@ -68,32 +75,51 @@ export const FolderPicker = ({
   const client = useClient()
   const [creatingFolder, setCreatingFolder] = useState(false)
 
+  const ownFiles = !driveId
   const folderLookup = useQuery(fileByIdQuery(currentFolderId), {
-    as: fileByIdQueryAs(currentFolderId)
+    as: fileByIdQueryAs(currentFolderId),
+    enabled: ownFiles
   })
-  const folderDoc = (
-    Array.isArray(folderLookup.data) ? folderLookup.data[0] : folderLookup.data
-  ) as FileQueryResult | null | undefined
-
   const subfoldersQuery = useQuery(folderSubfoldersQuery(currentFolderId), {
-    as: folderSubfoldersQueryAs(currentFolderId)
+    as: folderSubfoldersQueryAs(currentFolderId),
+    enabled: ownFiles
   })
   const filesQuery = useQuery(folderFilesQuery(currentFolderId), {
-    as: folderFilesQueryAs(currentFolderId)
+    as: folderFilesQueryAs(currentFolderId),
+    enabled: ownFiles
   })
+  const drive = useDriveFolder(driveId, currentFolderId)
 
-  const subfolders = (subfoldersQuery.data as FileQueryResult[] | null | undefined) ?? []
-  const files = (filesQuery.data as FileQueryResult[] | null | undefined) ?? []
+  const folderDoc = (
+    ownFiles
+      ? Array.isArray(folderLookup.data)
+        ? folderLookup.data[0]
+        : folderLookup.data
+      : drive.folder
+  ) as Pick<FileQueryResult, 'name' | 'dir_id'> | null | undefined
+  const subfolders = ownFiles
+    ? ((subfoldersQuery.data as FileQueryResult[] | null | undefined) ?? [])
+    : drive.children.filter(c => c.type === 'directory')
+  const files = ownFiles
+    ? ((filesQuery.data as FileQueryResult[] | null | undefined) ?? [])
+    : drive.children.filter(c => c.type === 'file')
   const items: FolderPickerRowItem[] = sortFileList([
     ...subfolders.map(d => ({ _id: d._id, name: d.name, type: 'directory' as const })),
     ...files.map(f => ({ _id: f._id, name: f.name, type: 'file' as const, mime: f.mime }))
   ])
 
-  const isLoading = isFirstLoad(folderLookup, subfoldersQuery)
-  const hasError = folderLookup.fetchStatus === 'failed' || subfoldersQuery.fetchStatus === 'failed'
+  const isLoading = ownFiles
+    ? isFirstLoad(folderLookup, subfoldersQuery)
+    : drive.status === 'loading'
+  const hasError = ownFiles
+    ? folderLookup.fetchStatus === 'failed' || subfoldersQuery.fetchStatus === 'failed'
+    : drive.status === 'failed'
 
-  const folderName = currentFolderId === ROOT_DIR_ID ? t('drive.myDrive') : (folderDoc?.name ?? '')
-  const canNavigateUp = currentFolderId !== ROOT_DIR_ID
+  const folderName =
+    ownFiles && currentFolderId === ROOT_DIR_ID ? t('drive.myDrive') : (folderDoc?.name ?? '')
+  const canNavigateUp = ownFiles
+    ? currentFolderId !== ROOT_DIR_ID
+    : !!driveRootId && currentFolderId !== driveRootId && !!folderDoc?.dir_id
 
   const handleDrillIn = (item: FolderPickerRowItem): void => {
     if (item.type !== 'directory') return
@@ -102,11 +128,12 @@ export const FolderPicker = ({
 
   const handleCreateFolder = async (name: string): Promise<void> => {
     if (!client) throw new Error('No client')
-    const created = await createFolder(client, name, currentFolderId)
+    const created = await createFolder(client, name, currentFolderId, driveId)
     setCreatingFolder(false)
     // Auto-drill into the new folder via the router
     onDrillIn({ _id: created._id, name: created.name, type: 'directory' })
-    void subfoldersQuery.fetch()
+    if (ownFiles) void subfoldersQuery.fetch()
+    else drive.reload()
   }
 
   const confirmDisabled = isBusy || excludeIds.has(currentFolderId)
@@ -146,6 +173,7 @@ export const FolderPicker = ({
             <ErrorState
               message={t('drive.preview.loadFailed')}
               onRetry={() => {
+                if (!ownFiles) return drive.reload()
                 void folderLookup.fetch()
                 void subfoldersQuery.fetch()
                 void filesQuery.fetch()

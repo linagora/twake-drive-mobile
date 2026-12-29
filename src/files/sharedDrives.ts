@@ -119,6 +119,7 @@ export interface SharedDriveFile {
   class?: string
   updated_at?: string
   path?: string
+  dir_id?: string
   links?: { tiny?: string; small?: string; medium?: string; large?: string }
 }
 
@@ -187,7 +188,10 @@ export const querySharedDriveFolder = async (
   client: CozyClient,
   entry: Pick<SharedDriveEntry, 'driveId' | 'owner'>,
   folderId: string
-): Promise<{ folder: { _id: string; name: string } | null; children: SharedDriveFile[] }> => {
+): Promise<{
+  folder: { _id: string; name: string; dir_id?: string } | null
+  children: SharedDriveFile[]
+}> => {
   const [folder, replicated] = await Promise.all([
     client.query(
       scopedToDrive(Query('io.cozy.files').getById(folderId), entry) as never,
@@ -223,7 +227,7 @@ export const querySharedDriveFolder = async (
   const fromStack = (folder.included ?? []).filter(child => !!child)
   const fromReplica = (replicated ?? []).filter(child => !!child)
   return {
-    folder: doc ? { _id: doc._id, name: doc.name } : null,
+    folder: doc ? { _id: doc._id, name: doc.name, dir_id: doc.dir_id } : null,
     children: fromStack.length > 0 ? fromStack : fromReplica
   }
 }
