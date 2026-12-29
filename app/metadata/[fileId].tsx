@@ -54,11 +54,18 @@ export default function MetadataRoute() {
   const isOnline = useIsOnline()
   const currentUser = useCurrentUser()
   const openFile = useOpenFile()
-  const { fileId } = useLocalSearchParams<{ fileId: string }>()
+  const { fileId, driveId } = useLocalSearchParams<{ fileId: string; driveId?: string }>()
 
-  const fileLookup = useQuery(fileByIdQuery(fileId ?? ''), {
-    as: fileByIdQueryAs(fileId ?? ''),
-    enabled: !!fileId
+  // A file from a shared drive lives in that drive's own database, which the
+  // driveId option is what reaches; until the drive has replicated, the stack
+  // serves it, and naming the drive on the query is what reaches its route.
+  const fileQuery = fileByIdQuery(fileId ?? '')
+  const fileLookup = useQuery(driveId ? fileQuery.sharingById(driveId) : fileQuery, {
+    as: driveId
+      ? `${fileByIdQueryAs(fileId ?? '')}/drive/${driveId}`
+      : fileByIdQueryAs(fileId ?? ''),
+    enabled: !!fileId,
+    ...(driveId ? { driveId } : {})
   })
   const lookupData = fileLookup.data
   const file = (Array.isArray(lookupData) ? lookupData[0] : lookupData) as
@@ -195,7 +202,7 @@ export default function MetadataRoute() {
                 accessibilityIgnoresInvertColors
               />
             ) : (
-              <FileThumbnail file={file} size={120} />
+              <FileThumbnail file={file} size={120} driveId={driveId} />
             )}
             <Text variant="titleMedium" style={styles.name}>
               {file.name}
