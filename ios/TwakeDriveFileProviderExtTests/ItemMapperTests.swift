@@ -51,6 +51,21 @@ final class ItemMapperTests: XCTestCase {
     XCTAssertFalse(live.trashed)
   }
 
+  func testRecoveredToTheRootStaysInItsFolder() {
+    XCTAssertNil(ItemMapper.moveTarget(parent: .rootContainer, wasTrashed: true, dirId: "d"))
+  }
+
+  func testRecoveredToAFolderGoesThere() {
+    let other = NSFileProviderItemIdentifier("other")
+    XCTAssertEqual(ItemMapper.moveTarget(parent: other, wasTrashed: true, dirId: "d"), "other")
+    XCTAssertNil(ItemMapper.moveTarget(parent: NSFileProviderItemIdentifier("d"), wasTrashed: true, dirId: "d"))
+  }
+
+  func testLiveItemMovedToTheRootGoesThere() {
+    XCTAssertEqual(ItemMapper.moveTarget(parent: .rootContainer, wasTrashed: false, dirId: "d"), "io.cozy.files.root-dir")
+    XCTAssertNil(ItemMapper.moveTarget(parent: .rootContainer, wasTrashed: false, dirId: "io.cozy.files.root-dir"))
+  }
+
   func testHiddenIdsAreFiltered() {
     XCTAssertTrue(ItemMapper.isHidden("io.cozy.files.trash-dir"))
     XCTAssertTrue(ItemMapper.isHidden("io.cozy.files.shared-drives-dir"))
