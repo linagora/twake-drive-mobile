@@ -120,6 +120,7 @@
       "successBulk_one": "{{count}} item moved",
       "successBulk_other": "{{count}} items moved",
       "errorGeneric": "Move failed",
+      "errorNoAccess": "You can't move items in this drive",
       "newFolder": "New folder"
     },
     "import": {

@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 
 import { DriveChild, normalizeDriveChild } from './sharedDriveChild'
 
+import { clientEmitter } from '@/client/cozyClientInternals'
 import { AppBar } from '@/ui/AppBar'
 import { CreateMenu } from '@/drive/CreateMenu'
 import { CreatedEntry } from '@/drive/useCreateHandlers'
@@ -81,12 +82,12 @@ export const SharedDriveScreen = ({ basePath }: Props): React.ReactElement => {
   // A drive we own holds its files on our own instance: they are reached
   // without the drive-scoped routes, exactly as the row actions do below.
   const writeScope = currentDrive?.owner ? undefined : driveId
+  const canWrite = useHasWriteAccess(isRoot ? undefined : currentFolderId, writeScope)
   const actions = useFileRowActions({
     screen: 'SharedDriveScreen',
     driveId: writeScope,
-    can: { rename: false, delete: false }
+    can: { rename: false, delete: false, move: canWrite }
   })
-  const canWrite = useHasWriteAccess(isRoot ? undefined : currentFolderId, writeScope)
 
   const reloadDrives = useCallback(async () => {
     if (!client) return
@@ -147,9 +148,19 @@ export const SharedDriveScreen = ({ basePath }: Props): React.ReactElement => {
 
   useFocusEffect(
     useCallback(() => {
-      if (isRoot) void reloadDrives()
-      else void reloadFolder()
-    }, [isRoot, reloadDrives, reloadFolder])
+      if (isRoot) {
+        void reloadDrives()
+        return
+      }
+      void reloadFolder()
+      // A member's listing reads the drive's local replica, which only catches
+      // up with a move or a change by someone else once a replication ends.
+      if (!client) return
+      const emitter = clientEmitter(client)
+      const onSyncEnd = (): void => void reloadFolder()
+      emitter.on('pouchlink:sync:end', onSyncEnd)
+      return () => emitter.removeListener('pouchlink:sync:end', onSyncEnd)
+    }, [client, isRoot, reloadDrives, reloadFolder])
   )
 
   const onRefresh = useCallback(async () => {

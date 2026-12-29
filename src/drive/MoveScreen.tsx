@@ -9,6 +9,7 @@ import { FolderPicker } from '@/ui/FolderPicker'
 import { previousFolderId } from '@/ui/FolderPicker/upNavigation'
 
 import { useMoveContext } from '@/drive/moveContext'
+import { getCachedSharedDrives } from '@/files/sharedDriveReplication'
 
 interface Props {
   pathSegments: string[]
@@ -19,13 +20,19 @@ export const MoveScreen = ({ pathSegments }: Props): React.ReactElement => {
   const router = useRouter()
   const ctx = useMoveContext()
 
+  const { driveId } = ctx
+  const driveQuery = driveId ? `?driveId=${driveId}` : ''
+  const driveRootId = driveId
+    ? (getCachedSharedDrives().find(drive => drive.driveId === driveId)?.rootFolderId ?? undefined)
+    : undefined
+
   const onDrillIn = useCallback(
     (item: { _id: string }) => {
       const segments = [...pathSegments, item._id].filter(Boolean)
       const ids = ctx.idList.join(',')
-      router.push(`/move/${ids}/${segments.join('/')}`)
+      router.push(`/move/${ids}/${segments.join('/')}${driveQuery}`)
     },
-    [pathSegments, ctx.idList, router]
+    [pathSegments, ctx.idList, router, driveQuery]
   )
 
   const sourceDirId = ctx.firstDoc?.dir_id ?? ''
@@ -37,9 +44,9 @@ export const MoveScreen = ({ pathSegments }: Props): React.ReactElement => {
         return
       }
       const ids = ctx.idList.join(',')
-      router.push(`/move/${ids}/${[...pathSegments, parentId].join('/')}`)
+      router.push(`/move/${ids}/${[...pathSegments, parentId].join('/')}${driveQuery}`)
     },
-    [pathSegments, sourceDirId, ctx.idList, router]
+    [pathSegments, sourceDirId, ctx.idList, router, driveQuery]
   )
 
   if (ctx.isLoading) {
@@ -72,6 +79,8 @@ export const MoveScreen = ({ pathSegments }: Props): React.ReactElement => {
       onNavigateUp={onNavigateUp}
       onConfirm={ctx.onConfirm}
       onCancel={ctx.onCancel}
+      driveId={driveId}
+      driveRootId={driveRootId}
     />
   )
 }

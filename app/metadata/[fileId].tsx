@@ -30,6 +30,7 @@ import { isKeepOfflineEnabled } from '@/offline/keepOfflineFlag'
 import { FileSystemRepo } from '@/offline/FileSystemRepo'
 import { fileOwnerLabel } from '@/files/fileOwner'
 import { useCurrentUser } from '@/account/useCurrentUser'
+import { useHasWriteAccess } from '@/sharing/useHasWriteAccess'
 
 // Brief delay so the success snackbar is visible before the modal dismisses.
 const SNACKBAR_DISMISS_DELAY_MS = 600
@@ -75,8 +76,11 @@ export default function MetadataRoute() {
 
   const offlineEntry = useOfflineState(fileId ?? undefined)
   const { pin, unpin } = useOfflineActions()
-  // Keeping offline and moving go through the user's own routes, not a drive's.
+  // Keeping offline goes through the user's own routes, not a drive's.
   const keepOfflineEnabled = isKeepOfflineEnabled() && !driveId
+  // A drive member moves within the drive, which only a writer may do.
+  const canWriteDrive = useHasWriteAccess(file?.dir_id, driveId)
+  const canMove = !driveId || canWriteDrive
   const isPinned = !!offlineEntry
   const togglePin = (): void => {
     if (!file) return
@@ -263,18 +267,24 @@ export default function MetadataRoute() {
             <Button mode="outlined" onPress={onShare} icon="share-variant" disabled={!isOnline}>
               {t('drive.fileMeta.share')}
             </Button>
-            {/* Moving goes through the user's own routes; the list of a shared
-                drive offers neither renaming nor deleting on its files. */}
+            {canMove ? (
+              <Button
+                mode="outlined"
+                onPress={() =>
+                  router.replace(
+                    driveId ? `/move/${file._id}?driveId=${driveId}` : `/move/${file._id}`
+                  )
+                }
+                icon="folder-move-outline"
+                disabled={!isOnline}
+              >
+                {t('drive.fileMeta.move')}
+              </Button>
+            ) : null}
+            {/* The list of a shared drive offers neither renaming nor deleting
+                on its files. */}
             {driveId ? null : (
               <>
-                <Button
-                  mode="outlined"
-                  onPress={() => router.replace(`/move/${file._id}`)}
-                  icon="folder-move-outline"
-                  disabled={!isOnline}
-                >
-                  {t('drive.fileMeta.move')}
-                </Button>
                 <Button
                   mode="outlined"
                   onPress={() => setRenameVisible(true)}

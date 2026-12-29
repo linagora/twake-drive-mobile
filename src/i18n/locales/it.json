@@ -124,6 +124,7 @@
       "successBulk_many": "{{count}} elementi spostati",
       "successBulk_other": "{{count}} elementi spostati",
       "errorGeneric": "Spostamento non riuscito",
+      "errorNoAccess": "Non puoi spostare elementi in questo drive",
       "newFolder": "Nuova cartella"
     },
     "import": {

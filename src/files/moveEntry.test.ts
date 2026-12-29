@@ -1,5 +1,8 @@
+const mockSyncImmediately = jest.fn()
+
 jest.mock('@/pouchdb/triggerReplication', () => ({
-  triggerPouchReplication: jest.fn()
+  triggerPouchReplication: jest.fn(),
+  getPouchLink: () => ({ pouches: { syncImmediately: mockSyncImmediately } })
 }))
 
 jest.mock('./applyStackDoc', () => ({
@@ -106,6 +109,58 @@ describe('moveEntry', () => {
     ).rejects.toThrow('conflict')
     expect(query).not.toHaveBeenCalled()
     expect(updateAttributes).toHaveBeenCalledTimes(1)
+  })
+
+  describe('in a shared drive', () => {
+    it('moves through the drive, without writing the document into the main database', async () => {
+      ;(applyStackDoc as jest.Mock).mockClear()
+      const updateAttributes = jest.fn().mockResolvedValue({ data: { _id: 'src', dir_id: 'dest' } })
+      const client = buildClient({ updateAttributes })
+      await moveEntry(client, entry, 'dest', { driveId: 'drive-1' })
+      expect(client.collection).toHaveBeenCalledWith('io.cozy.files', { driveId: 'drive-1' })
+      expect(updateAttributes).toHaveBeenCalledWith('src', { dir_id: 'dest' })
+      expect(applyStackDoc).not.toHaveBeenCalled()
+    })
+
+    it('replicates the drive right away, so its listing drops the moved item', async () => {
+      mockSyncImmediately.mockClear()
+      const updateAttributes = jest.fn().mockResolvedValue({ data: { _id: 'src', dir_id: 'dest' } })
+      await moveEntry(buildClient({ updateAttributes }), entry, 'dest', { driveId: 'drive-1' })
+      expect(mockSyncImmediately).toHaveBeenCalled()
+    })
+
+    it('leaves the replication schedule alone for a move in My Drive', async () => {
+      mockSyncImmediately.mockClear()
+      const updateAttributes = jest.fn().mockResolvedValue({ data: { _id: 'src', dir_id: 'dest' } })
+      await moveEntry(buildClient({ updateAttributes }), entry, 'dest')
+      expect(mockSyncImmediately).not.toHaveBeenCalled()
+    })
+
+    it('on 409 with force: picks the unique name from the drive folder', async () => {
+      const conflict = Object.assign(new Error('conflict'), { status: 409 })
+      const updateAttributes = jest
+        .fn()
+        .mockRejectedValueOnce(conflict)
+        .mockResolvedValueOnce({ data: { _id: 'src', dir_id: 'dest' } })
+      const query = jest.fn().mockResolvedValue({
+        data: { _id: 'dest', name: 'Dest', type: 'directory' },
+        included: [{ name: 'Report.pdf' }]
+      })
+      const client = {
+        ...buildClient({ updateAttributes }, query),
+        queryAll: jest.fn().mockResolvedValue([])
+      } as unknown as Parameters<typeof moveEntry>[0]
+      const result = await moveEntry(client, entry, 'dest', { force: true, driveId: 'drive-1' })
+      expect(query).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'dest', sharingId: 'drive-1' }),
+        expect.objectContaining({ driveId: 'drive-1' })
+      )
+      expect(updateAttributes).toHaveBeenNthCalledWith(2, 'src', {
+        dir_id: 'dest',
+        name: 'Report (1).pdf'
+      })
+      expect(result.renamedTo).toBe('Report (1).pdf')
+    })
   })
 
   it('recognises 409 via err.response.status too', async () => {
