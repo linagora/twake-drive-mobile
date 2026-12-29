@@ -3,7 +3,9 @@
 
 import type { RecipientInput } from '@/files/sharing'
 
-const EMAIL_PATTERN = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/
+// The domain labels exclude the dot that separates them: overlapping runs
+// backtrack quadratically on a long pasted token.
+const EMAIL_PATTERN = /^[^\s@,;]+@[^\s@,;.]+(?:\.[^\s@,;.]+)+$/
 
 export const isValidEmail = (value: string): boolean => EMAIL_PATTERN.test(value.trim())
 
