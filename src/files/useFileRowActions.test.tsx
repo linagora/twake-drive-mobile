@@ -116,6 +116,16 @@ describe('useFileRowActions', () => {
     expect(mockPush).toHaveBeenCalledWith('/share/f1?driveId=drive-1')
   })
 
+  it('opens the details of a document alone outside a drive', () => {
+    setup().fileProps(file).onInfo?.(file)
+    expect(mockPush).toHaveBeenCalledWith('/metadata/f1')
+  })
+
+  it('carries the drive to the details of a document inside one', () => {
+    setup({ driveId: 'drive-1' }).fileProps(file).onInfo?.(file)
+    expect(mockPush).toHaveBeenCalledWith('/metadata/f1?driveId=drive-1')
+  })
+
   it('refuses to open the share screen offline', () => {
     mockOnline = false
     setup().fileProps(file).onShare?.(file)

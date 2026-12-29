@@ -184,7 +184,12 @@ export const useFileRowActions = ({
     onRename: allowed.rename ? () => setPendingRename(item) : undefined,
     onDelete: allowed.delete ? () => setPendingDelete(item) : undefined,
     onMove: allowed.move ? file => router.push(`/move/${file._id}`) : undefined,
-    onInfo: allowed.info ? file => router.push(`/metadata/${file._id}`) : undefined,
+    onInfo: allowed.info
+      ? file =>
+          router.push(
+            driveId ? `/metadata/${file._id}?driveId=${driveId}` : `/metadata/${file._id}`
+          )
+      : undefined,
     onTogglePin: allowed.pin ? togglePin : undefined,
     driveId
   })

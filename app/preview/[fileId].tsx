@@ -245,7 +245,10 @@ export default function PreviewScreen() {
             icon: 'info',
             label: t('drive.fileMeta.info'),
             testID: 'document-info',
-            onPress: () => router.push(`/metadata/${file._id}`)
+            onPress: () =>
+              router.push(
+                driveId ? `/metadata/${file._id}?driveId=${driveId}` : `/metadata/${file._id}`
+              )
           }
         ]
 
