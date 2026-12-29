@@ -54,6 +54,8 @@ jest.mock('@/offline/useOfflineState', () => ({ useOfflineState: () => undefined
 const mockOpenEditor = jest.fn()
 jest.mock('@/viewer/useWebEditor', () => ({ useWebEditor: () => mockOpenEditor }))
 jest.mock('@/network/useIsOnline', () => ({ useIsOnline: () => true }))
+let mockCanWrite = true
+jest.mock('@/sharing/useHasWriteAccess', () => ({ useHasWriteAccess: () => mockCanWrite }))
 jest.mock('@/account/useCurrentUser', () => ({
   useCurrentUser: () => ({ name: 'Quentin V', initials: 'QV', loading: false })
 }))
@@ -89,6 +91,7 @@ const defaultFileData = {
 
 describe('MetadataRoute', () => {
   beforeEach(() => {
+    mockCanWrite = true
     mockBack.mockReset()
     mockPush.mockReset()
     mockReplace.mockReset()
@@ -310,9 +313,20 @@ describe('MetadataRoute', () => {
       )
     })
 
-    it('offers neither move nor keep offline, which go through the member routes', () => {
+    it('moves the file within its drive, for a member who can write to it', () => {
+      render(wrap(<MetadataRoute />))
+      fireEvent.press(screen.getByText('drive.fileMeta.move'))
+      expect(mockReplace).toHaveBeenCalledWith('/move/f1?driveId=drive-1')
+    })
+
+    it('does not offer moving to a read-only member', () => {
+      mockCanWrite = false
       render(wrap(<MetadataRoute />))
       expect(screen.queryByText('drive.fileMeta.move')).toBeNull()
+    })
+
+    it('does not offer keeping offline, which goes through the member routes', () => {
+      render(wrap(<MetadataRoute />))
       expect(screen.queryByRole('switch')).toBeNull()
     })
 
