@@ -75,7 +75,8 @@ export default function MetadataRoute() {
 
   const offlineEntry = useOfflineState(fileId ?? undefined)
   const { pin, unpin } = useOfflineActions()
-  const keepOfflineEnabled = isKeepOfflineEnabled()
+  // Keeping offline and moving go through the user's own routes, not a drive's.
+  const keepOfflineEnabled = isKeepOfflineEnabled() && !driveId
   const isPinned = !!offlineEntry
   const togglePin = (): void => {
     if (!file) return
@@ -112,7 +113,7 @@ export default function MetadataRoute() {
     setOpening(true)
     setOpenError(null)
     try {
-      await openFile(file, { closeSheet: close })
+      await openFile(file, { driveId, closeSheet: close })
     } catch (e) {
       surfaceOpenError(e, setOpenError, t, 'MetadataScreen')
     } finally {
@@ -122,7 +123,7 @@ export default function MetadataRoute() {
 
   const onShare = (): void => {
     if (!file) return
-    router.replace(`/share/${file._id}`)
+    router.replace(driveId ? `/share/${file._id}?driveId=${driveId}` : `/share/${file._id}`)
   }
 
   const onRenameSubmit = async (newName: string): Promise<void> => {
@@ -262,31 +263,37 @@ export default function MetadataRoute() {
             <Button mode="outlined" onPress={onShare} icon="share-variant" disabled={!isOnline}>
               {t('drive.fileMeta.share')}
             </Button>
-            <Button
-              mode="outlined"
-              onPress={() => router.replace(`/move/${file._id}`)}
-              icon="folder-move-outline"
-              disabled={!isOnline}
-            >
-              {t('drive.fileMeta.move')}
-            </Button>
-            <Button
-              mode="outlined"
-              onPress={() => setRenameVisible(true)}
-              icon="pencil-outline"
-              disabled={!isOnline}
-            >
-              {t('drive.fileMeta.rename')}
-            </Button>
-            <Button
-              mode="outlined"
-              onPress={() => setDeleteVisible(true)}
-              icon="trash-can-outline"
-              textColor={theme.colors.error}
-              disabled={!isOnline}
-            >
-              {t('drive.fileMeta.delete')}
-            </Button>
+            {/* Moving goes through the user's own routes; the list of a shared
+                drive offers neither renaming nor deleting on its files. */}
+            {driveId ? null : (
+              <>
+                <Button
+                  mode="outlined"
+                  onPress={() => router.replace(`/move/${file._id}`)}
+                  icon="folder-move-outline"
+                  disabled={!isOnline}
+                >
+                  {t('drive.fileMeta.move')}
+                </Button>
+                <Button
+                  mode="outlined"
+                  onPress={() => setRenameVisible(true)}
+                  icon="pencil-outline"
+                  disabled={!isOnline}
+                >
+                  {t('drive.fileMeta.rename')}
+                </Button>
+                <Button
+                  mode="outlined"
+                  onPress={() => setDeleteVisible(true)}
+                  icon="trash-can-outline"
+                  textColor={theme.colors.error}
+                  disabled={!isOnline}
+                >
+                  {t('drive.fileMeta.delete')}
+                </Button>
+              </>
+            )}
             {!isOnline ? (
               <Text variant="bodySmall" style={[styles.hint, { color: theme.colors.outline }]}>
                 {t('drive.offline.requiresOnline')}

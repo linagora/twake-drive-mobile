@@ -310,6 +310,12 @@ describe('MetadataRoute', () => {
       )
     })
 
+    it('offers neither move nor keep offline, which go through the member routes', () => {
+      render(wrap(<MetadataRoute />))
+      expect(screen.queryByText('drive.fileMeta.move')).toBeNull()
+      expect(screen.queryByRole('switch')).toBeNull()
+    })
+
     it('hands the drive to the thumbnail', () => {
       const thumbnail = jest.spyOn(thumbnailModule, 'FileThumbnail')
       render(wrap(<MetadataRoute />))
@@ -317,6 +323,32 @@ describe('MetadataRoute', () => {
         expect.objectContaining({ size: 120, driveId: 'drive-1' })
       )
       thumbnail.mockRestore()
+    })
+
+    it('opens the file through the drive', async () => {
+      mockUseQuery.mockReturnValue({
+        data: { ...defaultFileData, name: 'croquis.excalidraw', mime: 'application/json' },
+        fetchStatus: 'loaded',
+        fetch: jest.fn()
+      })
+      mockOpenEditor.mockResolvedValue(undefined)
+      render(wrap(<MetadataRoute />))
+      await act(async () => {
+        fireEvent.press(screen.getByText('drive.fileMeta.open'))
+      })
+      expect(mockOpenEditor).toHaveBeenCalledWith(expect.objectContaining({ _id: 'f1' }), 'drive-1')
+    })
+
+    it('carries the drive to the share screen', () => {
+      render(wrap(<MetadataRoute />))
+      fireEvent.press(screen.getByText('drive.fileMeta.share'))
+      expect(mockReplace).toHaveBeenCalledWith('/share/f1?driveId=drive-1')
+    })
+
+    it('offers neither rename nor delete, as the list of a drive', () => {
+      render(wrap(<MetadataRoute />))
+      expect(screen.queryByText('drive.fileMeta.rename')).toBeNull()
+      expect(screen.queryByText('drive.fileMeta.delete')).toBeNull()
     })
   })
 
