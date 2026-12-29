@@ -120,6 +120,7 @@
       "successBulk_one": "{{count}} Element verschoben",
       "successBulk_other": "{{count}} Elemente verschoben",
       "errorGeneric": "Verschieben fehlgeschlagen",
+      "errorNoAccess": "Sie können in diesem Drive keine Elemente verschieben",
       "newFolder": "Neuer Ordner"
     },
     "import": {

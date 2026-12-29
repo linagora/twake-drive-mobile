@@ -116,6 +116,7 @@
       "successFolder": "Đã di chuyển thư mục",
       "successBulk_other": "Đã di chuyển {{count}} mục",
       "errorGeneric": "Di chuyển thất bại",
+      "errorNoAccess": "Bạn không thể di chuyển mục trong drive này",
       "newFolder": "Thư mục mới"
     },
     "import": {

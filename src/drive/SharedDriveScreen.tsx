@@ -81,12 +81,12 @@ export const SharedDriveScreen = ({ basePath }: Props): React.ReactElement => {
   // A drive we own holds its files on our own instance: they are reached
   // without the drive-scoped routes, exactly as the row actions do below.
   const writeScope = currentDrive?.owner ? undefined : driveId
+  const canWrite = useHasWriteAccess(isRoot ? undefined : currentFolderId, writeScope)
   const actions = useFileRowActions({
     screen: 'SharedDriveScreen',
     driveId: writeScope,
-    can: { rename: false, delete: false }
+    can: { rename: false, delete: false, move: canWrite }
   })
-  const canWrite = useHasWriteAccess(isRoot ? undefined : currentFolderId, writeScope)
 
   const reloadDrives = useCallback(async () => {
     if (!client) return

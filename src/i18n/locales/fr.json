@@ -124,6 +124,7 @@
       "successBulk_many": "{{count}} éléments déplacés",
       "successBulk_other": "{{count}} éléments déplacés",
       "errorGeneric": "Impossible de déplacer",
+      "errorNoAccess": "Vous ne pouvez pas déplacer d'éléments dans cet espace partagé",
       "newFolder": "Nouveau dossier"
     },
     "import": {

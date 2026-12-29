@@ -4,6 +4,8 @@ import type { FileQueryResult } from '@/client/queries'
 
 export interface MoveContextValue {
   idList: string[]
+  /** The shared drive the items are moved within, if any. */
+  driveId?: string
   firstDoc: FileQueryResult | null
   isLoading: boolean
   hasError: boolean

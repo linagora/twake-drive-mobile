@@ -124,6 +124,7 @@
       "successBulk_many": "{{count}} elementos movidos",
       "successBulk_other": "{{count}} elementos movidos",
       "errorGeneric": "No se pudo mover",
+      "errorNoAccess": "No puedes mover elementos en este drive",
       "newFolder": "Nueva carpeta"
     },
     "import": {

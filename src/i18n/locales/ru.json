@@ -128,6 +128,7 @@
       "successBulk_many": "{{count}} элементов перемещены",
       "successBulk_other": "{{count}} элемента перемещены",
       "errorGeneric": "Не удалось переместить",
+      "errorNoAccess": "Вы не можете перемещать элементы в этом Drive",
       "newFolder": "Новая папка"
     },
     "import": {

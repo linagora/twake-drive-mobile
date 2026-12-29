@@ -6,23 +6,38 @@ import { useClient, useQuery } from 'cozy-client'
 
 import { moveEntry, MoveEntryTarget } from '@/files/moveEntry'
 import { optimisticFiles } from '@/files/optimisticFiles'
-import { filesByIdsQuery, filesByIdsQueryAs, FileQueryResult } from '@/client/queries'
+import {
+  fileByIdQuery,
+  fileByIdQueryAs,
+  filesByIdsQuery,
+  filesByIdsQueryAs,
+  FileQueryResult
+} from '@/client/queries'
 import { MoveContext, MoveContextValue } from '@/drive/moveContext'
 import { closeSheet, SheetRouter } from '@/ui/closeSheet'
 import { useNotify } from '@/ui/SnackbarHost'
+
+const isForbidden = (e: unknown): boolean => {
+  const err = e as { status?: number; response?: { status?: number } }
+  return (err.status ?? err.response?.status) === 403
+}
 
 export default function MoveLayout() {
   const { t } = useTranslation()
   const router = useRouter()
   const client = useClient()
-  const { ids } = useLocalSearchParams<{ ids: string }>()
+  const { ids, driveId } = useLocalSearchParams<{ ids: string; driveId?: string }>()
   const idList = useMemo(() => (ids ? ids.split(',').filter(Boolean) : []), [ids])
   const firstId = idList[0] ?? ''
 
-  const allLookup = useQuery(filesByIdsQuery(idList), {
-    as: filesByIdsQueryAs(idList),
-    enabled: idList.length > 0
-  })
+  // Inside a shared drive, a move only ever starts from one item's menu: the
+  // item is read through its drive, as the details screen reads it.
+  const allLookup = useQuery(
+    driveId ? fileByIdQuery(firstId).sharingById(driveId) : filesByIdsQuery(idList),
+    driveId
+      ? { as: `${fileByIdQueryAs(firstId)}/drive/${driveId}`, enabled: !!firstId, driveId }
+      : { as: filesByIdsQueryAs(idList), enabled: idList.length > 0 }
+  )
   const docsRef = useRef<FileQueryResult[]>([])
   const rawDocs = Array.isArray(allLookup.data)
     ? allLookup.data
@@ -49,13 +64,16 @@ export default function MoveLayout() {
   const onConfirm = useCallback(
     async (dest: { _id: string; name: string }): Promise<void> => {
       if (!client || !firstDoc) return
-      const revert = optimisticFiles(
-        client,
-        idList
-          .map(id => docById.get(id))
-          .filter((d): d is FileQueryResult => !!d)
-          .map(doc => ({ ...doc, dir_id: dest._id }))
-      )
+      // A drive's documents are not in the main store this would write into.
+      const revert = driveId
+        ? () => {}
+        : optimisticFiles(
+            client,
+            idList
+              .map(id => docById.get(id))
+              .filter((d): d is FileQueryResult => !!d)
+              .map(doc => ({ ...doc, dir_id: dest._id }))
+          )
       setIsBusy(true)
       setSnackbar(null)
       try {
@@ -67,7 +85,12 @@ export default function MoveLayout() {
             type: (doc?.type as 'file' | 'directory') ?? 'file',
             dir_id: doc?.dir_id ?? firstDoc.dir_id ?? ''
           }
-          await moveEntry(client, target, dest._id, { force: true })
+          await moveEntry(
+            client,
+            target,
+            dest._id,
+            driveId ? { force: true, driveId } : { force: true }
+          )
         }
         const key =
           idList.length > 1
@@ -80,17 +103,18 @@ export default function MoveLayout() {
       } catch (e) {
         console.error('[MoveLayout] move failed', e)
         revert()
-        setSnackbar(t('drive.move.errorGeneric'))
+        setSnackbar(t(isForbidden(e) ? 'drive.move.errorNoAccess' : 'drive.move.errorGeneric'))
       } finally {
         setIsBusy(false)
       }
     },
-    [client, firstDoc, docById, idList, t, notify, close]
+    [client, firstDoc, docById, idList, driveId, t, notify, close]
   )
 
   const value = useMemo<MoveContextValue>(
     () => ({
       idList,
+      driveId,
       firstDoc,
       isLoading: allLookup.fetchStatus === 'loading' && !firstDoc,
       hasError: !firstDoc && allLookup.fetchStatus !== 'loading',
@@ -99,7 +123,7 @@ export default function MoveLayout() {
       onCancel: close,
       retry: () => allLookup.fetch()
     }),
-    [idList, firstDoc, allLookup.fetchStatus, isBusy, onConfirm, close, allLookup]
+    [idList, driveId, firstDoc, allLookup.fetchStatus, isBusy, onConfirm, close, allLookup]
   )
 
   return (

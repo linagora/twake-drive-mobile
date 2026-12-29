@@ -131,6 +131,9 @@ export const useFileRowActions = ({
     router.push(driveId ? `/share/${id}?driveId=${driveId}` : `/share/${id}`)
   }
 
+  const move = (id: string): void =>
+    router.push(driveId ? `/move/${id}?driveId=${driveId}` : `/move/${id}`)
+
   const open = (file: DriveFile): void => {
     void openFile(file, { driveId }).catch(e => surfaceOpenError(e, setSnackbar, t, screen))
   }
@@ -183,7 +186,7 @@ export const useFileRowActions = ({
     onShare: allowed.share ? file => share(file._id) : undefined,
     onRename: allowed.rename ? () => setPendingRename(item) : undefined,
     onDelete: allowed.delete ? () => setPendingDelete(item) : undefined,
-    onMove: allowed.move ? file => router.push(`/move/${file._id}`) : undefined,
+    onMove: allowed.move ? file => move(file._id) : undefined,
     onInfo: allowed.info
       ? file =>
           router.push(
@@ -198,7 +201,7 @@ export const useFileRowActions = ({
     onShare: allowed.share ? folder => share(folder._id) : undefined,
     onRename: allowed.rename ? () => setPendingRename(item) : undefined,
     onDelete: allowed.delete ? () => setPendingDelete(item) : undefined,
-    onMove: allowed.move ? folder => router.push(`/move/${folder._id}`) : undefined,
+    onMove: allowed.move ? folder => move(folder._id) : undefined,
     onTogglePin: allowed.pin ? toggleFolderPin : undefined,
     onDownload: allowed.download ? downloadAsZip : undefined
   })

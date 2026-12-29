@@ -126,6 +126,15 @@ describe('useFileRowActions', () => {
     expect(mockPush).toHaveBeenCalledWith('/metadata/f1?driveId=drive-1')
   })
 
+  it('carries the drive to the move of a document inside one', () => {
+    const actions = setup({ driveId: 'drive-1' })
+    actions.fileProps(file).onMove?.(file)
+    expect(mockPush).toHaveBeenCalledWith('/move/f1?driveId=drive-1')
+    mockPush.mockClear()
+    actions.folderProps(folder).onMove?.(folder)
+    expect(mockPush).toHaveBeenCalledWith(`/move/${folder._id}?driveId=drive-1`)
+  })
+
   it('refuses to open the share screen offline', () => {
     mockOnline = false
     setup().fileProps(file).onShare?.(file)
