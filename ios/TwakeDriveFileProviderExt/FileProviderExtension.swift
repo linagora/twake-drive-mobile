@@ -156,9 +156,11 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
             if !current.trashed { try await api.trash(id: id) }
             current = try await api.get(id)
           } else {
-            let parent = dirId(for: item.parentItemIdentifier)
-            if current.trashed { current = try await api.restore(id: id) }
-            if current.dirId != parent { current = try await api.move(id: id, toParent: parent) }
+            let wasTrashed = current.trashed
+            if wasTrashed { current = try await api.restore(id: id) }
+            if let target = ItemMapper.moveTarget(parent: item.parentItemIdentifier, wasTrashed: wasTrashed, dirId: current.dirId) {
+              current = try await api.move(id: id, toParent: target)
+            }
           }
         }
         if changedFields.contains(.contents), let newContents {

@@ -46,6 +46,16 @@ enum ItemMapper {
 
   static func isHidden(_ id: String) -> Bool { hiddenIDs.contains(id) }
 
+  /// The folder to move an item to once Files has moved it to `parent`, or nil to leave it.
+  /// Files sends the root for an item it did not trash itself or whose folder is gone: a
+  /// restored item then stays in the folder the stack put it back in, as on the web. The
+  /// cost: dragging a trashed item to the root also puts it back in its folder.
+  static func moveTarget(parent: NSFileProviderItemIdentifier, wasTrashed: Bool, dirId: String?) -> String? {
+    if wasTrashed && parent == .rootContainer { return nil }
+    let target = parent == .rootContainer ? rootDocID : parent.rawValue
+    return target == dirId ? nil : target
+  }
+
   static func identifier(for id: String) -> NSFileProviderItemIdentifier {
     switch id {
     case rootDocID: return .rootContainer
